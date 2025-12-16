@@ -1,0 +1,232 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  customDomain String?  @unique
+  logo         String?
+  primaryColor String   @default("#10b981")
+  ownerName    String
+  ownerEmail   String
+  ownerPhone   String?
+  pixKey       String?
+  pixKeyType   String?
+  plan         String   @default("basic")
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  properties Property[]
+  users      User[]
+  bookings   Booking[]
+  amenities  Amenity[]
+}
+
+model Property {
+  id               String   @id @default(cuid())
+  tenantId         String
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name             String
+  slug             String
+  description      String   @db.Text
+  shortDescription String?
+  address          String
+  city             String
+  state            String
+  zipCode          String?
+  latitude         Float?
+  longitude        Float?
+  maxGuests        Int
+  bedrooms         Int
+  beds             Int
+  bathrooms        Int
+  basePrice        Int
+  cleaningFee      Int      @default(0)
+  extraGuestFee    Int      @default(0)
+  minGuestsForFee  Int      @default(2)
+  minNights        Int      @default(1)
+  maxNights        Int      @default(30)
+  checkInTime      String   @default("14:00")
+  checkOutTime     String   @default("11:00")
+  advanceNotice    Int      @default(1)
+  isActive         Boolean  @default(true)
+  isPublished      Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  images       PropertyImage[]
+  amenities    PropertyAmenity[]
+  seasonPrices SeasonPrice[]
+  blockedDates BlockedDate[]
+  bookings     Booking[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  url        String
+  alt        String?
+  order      Int      @default(0)
+  isCover    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([propertyId])
+}
+
+model Amenity {
+  id       String @id @default(cuid())
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name     String
+  icon     String?
+  category String?
+
+  properties PropertyAmenity[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model PropertyAmenity {
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenityId  String
+  amenity    Amenity  @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([propertyId, amenityId])
+}
+
+model SeasonPrice {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  name       String
+  startDate  DateTime
+  endDate    DateTime
+  price      Int
+  minNights  Int?
+
+  @@index([propertyId])
+}
+
+model BlockedDate {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  startDate  DateTime
+  endDate    DateTime
+  reason     String?
+
+  @@index([propertyId])
+}
+
+model User {
+  id            String    @id @default(cuid())
+  tenantId      String?
+  tenant        Tenant?   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  email         String
+  name          String
+  phone         String?
+  passwordHash  String?
+  role          String    @default("guest")
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  bookings Booking[]
+  accounts Account[]
+  sessions Session[]
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@index([email])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Booking {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  tenant             Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  propertyId         String
+  property           Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId             String?
+  user               User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  guestName          String
+  guestEmail         String
+  guestPhone         String
+  guestDocument      String?
+  checkIn            DateTime
+  checkOut           DateTime
+  nights             Int
+  guests             Int
+  nightlyRate        Int
+  subtotal           Int
+  cleaningFee        Int
+  extraGuestFee      Int
+  discount           Int       @default(0)
+  total              Int
+  status             String    @default("pending")
+  paymentMethod      String?
+  paymentStatus      String    @default("pending")
+  paymentId          String?
+  paidAt             DateTime?
+  notes              String?   @db.Text
+  internalNotes      String?   @db.Text
+  cancelledAt        DateTime?
+  cancellationReason String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@index([propertyId])
+  @@index([userId])
+  @@index([status])
+  @@index([checkIn, checkOut])
+}
