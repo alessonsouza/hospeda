@@ -1,8 +1,5 @@
-"use client";
-
 import { useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import Image from "next/image";
+import { useRouter } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -81,7 +78,7 @@ export function PropertyImagesForm({ property }: PropertyImagesFormProps) {
         setImages((prev) => [...prev, newImage]);
       }
 
-      router.refresh();
+      router.invalidate();
     } catch (error) {
       console.error("Error uploading:", error);
       alert(
@@ -106,7 +103,7 @@ export function PropertyImagesForm({ property }: PropertyImagesFormProps) {
       }
 
       setImages((prev) => prev.filter((img) => img.id !== imageId));
-      router.refresh();
+      router.invalidate();
     } catch (error) {
       console.error("Error deleting:", error);
       alert("Erro ao excluir imagem");
@@ -134,7 +131,7 @@ export function PropertyImagesForm({ property }: PropertyImagesFormProps) {
           isCover: img.id === imageId,
         }))
       );
-      router.refresh();
+      router.invalidate();
     } catch (error) {
       console.error("Error setting cover:", error);
       alert("Erro ao definir capa");
@@ -173,7 +170,7 @@ export function PropertyImagesForm({ property }: PropertyImagesFormProps) {
         throw new Error("Failed to reorder");
       }
 
-      router.refresh();
+      router.invalidate();
     } catch (error) {
       console.error("Error reordering:", error);
       alert("Erro ao reordenar imagens");
@@ -274,11 +271,10 @@ export function PropertyImagesForm({ property }: PropertyImagesFormProps) {
                   draggedIndex === index ? "opacity-50" : ""
                 }`}
               >
-                <Image
+                <img
                   src={image.url}
                   alt={image.alt || "Property image"}
-                  fill
-                  className="object-cover"
+                  className="w-full h-full object-cover"
                 />
 
                 {/* Drag Handle */}

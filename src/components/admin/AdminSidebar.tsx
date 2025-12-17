@@ -1,7 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation } from "@tanstack/react-router"
 import {
   LayoutDashboard,
   CalendarDays,
@@ -11,14 +8,14 @@ import {
   LogOut,
   Menu,
   X,
-} from "lucide-react";
-import { useState } from "react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+} from "lucide-react"
+import { useState } from "react"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 
 interface AdminSidebarProps {
-  tenantName: string;
-  tenantSlug: string;
+  tenantName: string
+  tenantSlug: string
 }
 
 const navItems = [
@@ -47,11 +44,12 @@ const navItems = [
     href: "/admin/settings",
     icon: Settings,
   },
-];
+]
 
 export function AdminSidebar({ tenantName, tenantSlug }: AdminSidebarProps) {
-  const pathname = usePathname();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const location = useLocation()
+  const pathname = location.pathname
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   return (
     <>
@@ -87,7 +85,7 @@ export function AdminSidebar({ tenantName, tenantSlug }: AdminSidebarProps) {
         <div className="flex h-full flex-col">
           {/* Logo */}
           <div className="flex h-16 items-center border-b border-gray-800 px-6">
-            <Link href="/admin" className="flex items-center gap-2">
+            <Link to="/admin" className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600">
                 <Home className="h-4 w-4" />
               </div>
@@ -100,12 +98,12 @@ export function AdminSidebar({ tenantName, tenantSlug }: AdminSidebarProps) {
             {navItems.map((item) => {
               const isActive =
                 pathname === item.href ||
-                (item.href !== "/admin" && pathname.startsWith(item.href));
+                (item.href !== "/admin" && pathname.startsWith(item.href))
 
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  to={item.href}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
@@ -117,14 +115,14 @@ export function AdminSidebar({ tenantName, tenantSlug }: AdminSidebarProps) {
                   <item.icon className="h-5 w-5" />
                   {item.label}
                 </Link>
-              );
+              )
             })}
           </nav>
 
           {/* Footer */}
           <div className="border-t border-gray-800 p-4">
             <Link
-              href="/"
+              to="/"
               className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-400 hover:bg-gray-800 hover:text-white"
             >
               <LogOut className="h-5 w-5" />
@@ -134,5 +132,5 @@ export function AdminSidebar({ tenantName, tenantSlug }: AdminSidebarProps) {
         </div>
       </aside>
     </>
-  );
+  )
 }

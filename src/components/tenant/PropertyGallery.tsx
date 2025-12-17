@@ -1,66 +1,67 @@
-"use client";
+import { useState } from "react"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import { ChevronLeft, ChevronRight, X, Grid } from "lucide-react"
 
-import { useState } from "react";
-import Image from "next/image";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, X, Grid } from "lucide-react";
-import type { PropertyImage } from "@prisma/client";
+interface PropertyImage {
+  id: string
+  url: string
+  alt: string | null
+  isCover: boolean
+}
 
 interface PropertyGalleryProps {
-  images: PropertyImage[];
-  propertyName: string;
+  images: PropertyImage[]
+  propertyName: string
 }
 
 export function PropertyGallery({
   images,
   propertyName,
 }: PropertyGalleryProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isOpen, setIsOpen] = useState(false)
+  const [currentIndex, setCurrentIndex] = useState(0)
 
-  const coverImage = images.find((img) => img.isCover) || images[0];
-  const otherImages = images.filter((img) => img.id !== coverImage?.id);
+  const coverImage = images.find((img) => img.isCover) || images[0]
+  const otherImages = images.filter((img) => img.id !== coverImage?.id)
 
   const handlePrevious = () => {
-    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
-  };
+    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))
+  }
 
   const handleNext = () => {
-    setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
-  };
+    setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))
+  }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowLeft") handlePrevious();
-    if (e.key === "ArrowRight") handleNext();
-    if (e.key === "Escape") setIsOpen(false);
-  };
+    if (e.key === "ArrowLeft") handlePrevious()
+    if (e.key === "ArrowRight") handleNext()
+    if (e.key === "Escape") setIsOpen(false)
+  }
 
   if (images.length === 0) {
     return (
       <div className="aspect-[16/9] bg-gray-200 rounded-lg flex items-center justify-center">
         <span className="text-gray-500">Sem imagens</span>
       </div>
-    );
+    )
   }
 
   return (
     <>
-      <div className="grid gap-2 md:grid-cols-4 md:grid-rows-2">
+      <div className="grid gap-2 md:grid-cols-4 md:grid-rows-2 relative">
         {/* Imagem principal (capa) */}
         <div
           className="relative md:col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto cursor-pointer overflow-hidden rounded-lg"
           onClick={() => {
-            setCurrentIndex(0);
-            setIsOpen(true);
+            setCurrentIndex(0)
+            setIsOpen(true)
           }}
         >
-          <Image
+          <img
             src={coverImage.url}
             alt={coverImage.alt || propertyName}
-            fill
-            className="object-cover hover:scale-105 transition-transform duration-300"
-            priority
+            className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
           />
         </div>
 
@@ -70,15 +71,14 @@ export function PropertyGallery({
             key={image.id}
             className="relative hidden md:block aspect-[4/3] cursor-pointer overflow-hidden rounded-lg"
             onClick={() => {
-              setCurrentIndex(index + 1);
-              setIsOpen(true);
+              setCurrentIndex(index + 1)
+              setIsOpen(true)
             }}
           >
-            <Image
+            <img
               src={image.url}
               alt={image.alt || `${propertyName} - Foto ${index + 2}`}
-              fill
-              className="object-cover hover:scale-105 transition-transform duration-300"
+              className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
             />
             {index === 3 && otherImages.length > 4 && (
               <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
@@ -110,15 +110,14 @@ export function PropertyGallery({
         >
           <div className="relative w-full h-full flex items-center justify-center">
             {/* Imagem atual */}
-            <div className="relative w-full h-full">
-              <Image
+            <div className="relative w-full h-full flex items-center justify-center">
+              <img
                 src={images[currentIndex].url}
                 alt={
                   images[currentIndex].alt ||
                   `${propertyName} - Foto ${currentIndex + 1}`
                 }
-                fill
-                className="object-contain"
+                className="max-w-full max-h-full object-contain"
               />
             </div>
 
@@ -158,5 +157,5 @@ export function PropertyGallery({
         </DialogContent>
       </Dialog>
     </>
-  );
+  )
 }

@@ -1,44 +1,35 @@
-"use client";
-
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { format, differenceInDays } from "date-fns";
-import { ptBR } from "date-fns/locale";
-import { Calendar } from "@/components/ui/calendar";
-import { Button } from "@/components/ui/button";
+import { useState } from "react"
+import { useNavigate } from "@tanstack/react-router"
+import { format, differenceInDays } from "date-fns"
+import { ptBR } from "date-fns/locale"
+import { Calendar } from "@/components/ui/calendar"
+import { Button } from "@/components/ui/button"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import { CalendarIcon, Users, Minus, Plus } from "lucide-react";
-import { cn } from "@/lib/utils";
-import type { DateRange } from "react-day-picker";
+} from "@/components/ui/popover"
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
+import { CalendarIcon, Users, Minus, Plus } from "lucide-react"
+import { cn } from "@/lib/utils"
+import type { DateRange } from "react-day-picker"
 
 interface BookingWidgetProps {
-  propertyId: string;
-  basePrice: number;
-  cleaningFee: number;
-  extraGuestFee: number;
-  minGuestsForFee: number;
-  maxGuests: number;
-  minNights: number;
-  primaryColor: string;
+  propertyId: string
+  basePrice: number
+  cleaningFee: number
+  extraGuestFee: number
+  minGuestsForFee: number
+  maxGuests: number
+  minNights: number
+  primaryColor: string
 }
 
 function formatCurrency(cents: number): string {
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
-  }).format(cents / 100);
+  }).format(cents / 100)
 }
 
 export function BookingWidget({
@@ -51,35 +42,36 @@ export function BookingWidget({
   minNights,
   primaryColor,
 }: BookingWidgetProps) {
-  const router = useRouter();
-  const [dateRange, setDateRange] = useState<DateRange | undefined>();
-  const [guests, setGuests] = useState(2);
-  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const navigate = useNavigate()
+  const [dateRange, setDateRange] = useState<DateRange | undefined>()
+  const [guests, setGuests] = useState(2)
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false)
 
   const nights =
     dateRange?.from && dateRange?.to
       ? differenceInDays(dateRange.to, dateRange.from)
-      : 0;
+      : 0
 
-  const extraGuests = Math.max(0, guests - minGuestsForFee);
-  const subtotal = basePrice * nights;
-  const extraGuestTotal = extraGuestFee * extraGuests * nights;
-  const total = subtotal + cleaningFee + extraGuestTotal;
+  const extraGuests = Math.max(0, guests - minGuestsForFee)
+  const subtotal = basePrice * nights
+  const extraGuestTotal = extraGuestFee * extraGuests * nights
+  const total = subtotal + cleaningFee + extraGuestTotal
 
-  const canBook = nights >= minNights && guests > 0;
+  const canBook = nights >= minNights && guests > 0
 
   const handleReserve = () => {
-    if (!dateRange?.from || !dateRange?.to) return;
+    if (!dateRange?.from || !dateRange?.to) return
 
-    const params = new URLSearchParams({
-      propertyId,
-      checkIn: dateRange.from.toISOString(),
-      checkOut: dateRange.to.toISOString(),
-      guests: guests.toString(),
-    });
-
-    router.push(`/booking/new?${params.toString()}`);
-  };
+    navigate({
+      to: "/booking/new",
+      search: {
+        propertyId,
+        checkIn: dateRange.from.toISOString(),
+        checkOut: dateRange.to.toISOString(),
+        guests: guests.toString(),
+      },
+    })
+  }
 
   return (
     <Card className="sticky top-24 shadow-lg">
@@ -123,9 +115,9 @@ export function BookingWidget({
               defaultMonth={dateRange?.from}
               selected={dateRange}
               onSelect={(range) => {
-                setDateRange(range);
+                setDateRange(range)
                 if (range?.from && range?.to) {
-                  setIsCalendarOpen(false);
+                  setIsCalendarOpen(false)
                 }
               }}
               numberOfMonths={2}
@@ -213,5 +205,5 @@ export function BookingWidget({
         </Button>
       </CardFooter>
     </Card>
-  );
+  )
 }

@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
@@ -75,7 +73,7 @@ export function BlockedDatesManager({
       setIsOpen(false);
       setDateRange(undefined);
       setReason("");
-      router.refresh();
+      router.invalidate();
     } catch (error) {
       console.error("Error creating blocked date:", error);
       alert(
@@ -100,7 +98,7 @@ export function BlockedDatesManager({
       }
 
       setBlockedDates((prev) => prev.filter((bd) => bd.id !== blockId));
-      router.refresh();
+      router.invalidate();
     } catch (error) {
       console.error("Error deleting blocked date:", error);
       alert("Erro ao desbloquear datas");

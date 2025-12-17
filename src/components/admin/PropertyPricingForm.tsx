@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -75,7 +73,7 @@ export function PropertyPricingForm({ property }: PropertyPricingFormProps) {
         throw new Error("Falha ao atualizar precos");
       }
 
-      router.refresh();
+      router.invalidate();
       alert("Precos atualizados com sucesso!");
     } catch (error) {
       console.error("Erro ao atualizar precos:", error);

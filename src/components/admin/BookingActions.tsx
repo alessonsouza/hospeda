@@ -1,14 +1,12 @@
-"use client";
-
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { useState } from "react"
+import { useRouter } from "@tanstack/react-router"
+import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/ui/dropdown-menu"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,61 +16,61 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { MoreHorizontal, CheckCircle, XCircle, Loader2 } from "lucide-react";
+} from "@/components/ui/alert-dialog"
+import { MoreHorizontal, CheckCircle, XCircle, Loader2 } from "lucide-react"
 
 interface BookingActionsProps {
-  bookingId: string;
-  currentStatus: string;
+  bookingId: string
+  currentStatus: string
 }
 
 export function BookingActions({
   bookingId,
   currentStatus,
 }: BookingActionsProps) {
-  const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const router = useRouter()
+  const [isLoading, setIsLoading] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
   const [pendingAction, setPendingAction] = useState<"confirm" | "cancel" | null>(
     null
-  );
+  )
 
   const handleAction = async (action: "confirm" | "cancel") => {
-    setPendingAction(action);
-    setDialogOpen(true);
-  };
+    setPendingAction(action)
+    setDialogOpen(true)
+  }
 
   const confirmAction = async () => {
-    if (!pendingAction) return;
+    if (!pendingAction) return
 
-    setIsLoading(true);
+    setIsLoading(true)
     try {
-      const newStatus = pendingAction === "confirm" ? "confirmed" : "cancelled";
+      const newStatus = pendingAction === "confirm" ? "confirmed" : "cancelled"
       const response = await fetch(`/api/bookings/${bookingId}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ status: newStatus }),
-      });
+      })
 
       if (!response.ok) {
-        throw new Error("Falha ao atualizar reserva");
+        throw new Error("Falha ao atualizar reserva")
       }
 
-      router.refresh();
+      router.invalidate()
     } catch (error) {
-      console.error("Erro ao atualizar reserva:", error);
-      alert("Erro ao atualizar reserva. Tente novamente.");
+      console.error("Erro ao atualizar reserva:", error)
+      alert("Erro ao atualizar reserva. Tente novamente.")
     } finally {
-      setIsLoading(false);
-      setDialogOpen(false);
-      setPendingAction(null);
+      setIsLoading(false)
+      setDialogOpen(false)
+      setPendingAction(null)
     }
-  };
+  }
 
   if (currentStatus === "cancelled") {
-    return null;
+    return null
   }
 
   return (
@@ -140,5 +138,5 @@ export function BookingActions({
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
+  )
 }

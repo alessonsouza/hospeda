@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   Calendar,
@@ -53,24 +53,24 @@ export function MarketingPage() {
       {/* Header */}
       <header className="border-b bg-white">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="text-xl font-bold text-emerald-600">
+          <Link to="/" className="text-xl font-bold text-emerald-600">
             Hospeda
           </Link>
           <nav className="flex items-center gap-6">
             <Link
-              href="/pricing"
+              to="/pricing"
               className="text-sm text-gray-600 hover:text-gray-900"
             >
               Precos
             </Link>
             <Link
-              href="/login"
+              to="/login"
               className="text-sm text-gray-600 hover:text-gray-900"
             >
               Entrar
             </Link>
             <Link
-              href="/register"
+              to="/register"
               className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
             >
               Comecar gratis
@@ -93,7 +93,7 @@ export function MarketingPage() {
               em um so lugar.
             </p>
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-              <Link href="/register">
+              <Link to="/register">
                 <Button
                   size="lg"
                   className="bg-emerald-600 hover:bg-emerald-700"
@@ -101,7 +101,7 @@ export function MarketingPage() {
                   Comecar gratis
                 </Button>
               </Link>
-              <Link href="/pricing">
+              <Link to="/pricing">
                 <Button size="lg" variant="outline">
                   Ver precos
                 </Button>
@@ -150,7 +150,7 @@ export function MarketingPage() {
             <p className="mx-auto mt-4 max-w-xl text-lg text-emerald-100">
               Crie sua conta gratis e comece a receber reservas ainda hoje.
             </p>
-            <Link href="/register">
+            <Link to="/register">
               <Button
                 size="lg"
                 className="mt-8 bg-white text-emerald-600 hover:bg-gray-100"

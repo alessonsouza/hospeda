@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -44,7 +42,7 @@ export function BookingCheckoutForm({
   tenantSlug,
   primaryColor,
 }: BookingCheckoutFormProps) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,7 +86,7 @@ export function BookingCheckoutForm({
         return;
       }
 
-      router.push(`/booking/${result.booking.id}`);
+      navigate({ to: `/booking/${result.booking.id}` });
     } catch {
       setError("Erro ao processar reserva. Tente novamente.");
     } finally {

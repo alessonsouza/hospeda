@@ -1,29 +1,30 @@
-"use client";
-
-import { signOut } from "next-auth/react";
-import { Button } from "@/components/ui/button";
+import { Link, useNavigate } from "@tanstack/react-router"
+import { signOut } from "@/lib/auth-client"
+import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { User, LogOut, Settings } from "lucide-react";
-import Link from "next/link";
+} from "@/components/ui/dropdown-menu"
+import { User, LogOut, Settings } from "lucide-react"
 
 interface AdminHeaderProps {
   user: {
-    name?: string | null;
-    email?: string | null;
-    image?: string | null;
-  };
+    name?: string | null
+    email?: string | null
+    image?: string | null
+  }
 }
 
 export function AdminHeader({ user }: AdminHeaderProps) {
+  const navigate = useNavigate()
+
   const handleSignOut = async () => {
-    await signOut({ callbackUrl: "/login" });
-  };
+    await signOut()
+    navigate({ to: "/login" })
+  }
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-end border-b bg-white px-4 lg:px-8">
@@ -53,7 +54,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           </div>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link href="/admin/settings" className="flex items-center">
+            <Link to="/admin/settings" className="flex items-center">
               <Settings className="mr-2 h-4 w-4" />
               Configuracoes
             </Link>
@@ -69,5 +70,5 @@ export function AdminHeader({ user }: AdminHeaderProps) {
         </DropdownMenuContent>
       </DropdownMenu>
     </header>
-  );
+  )
 }

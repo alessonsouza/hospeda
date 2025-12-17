@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@tanstack/react-router";
 import { format, isAfter, isBefore, isWithinInterval } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
@@ -129,7 +127,7 @@ export function SeasonalPricesManager({
 
       setIsOpen(false);
       resetForm();
-      router.refresh();
+      router.invalidate();
     } catch (error) {
       console.error("Error saving seasonal price:", error);
       alert(
@@ -154,7 +152,7 @@ export function SeasonalPricesManager({
       }
 
       setSeasonPrices((prev) => prev.filter((sp) => sp.id !== priceId));
-      router.refresh();
+      router.invalidate();
     } catch (error) {
       console.error("Error deleting seasonal price:", error);
       alert("Erro ao excluir preco sazonal");

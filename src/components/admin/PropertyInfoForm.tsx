@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -116,7 +114,7 @@ export function PropertyInfoForm({ property }: PropertyInfoFormProps) {
         throw new Error("Falha ao atualizar propriedade");
       }
 
-      router.refresh();
+      router.invalidate();
       alert("Propriedade atualizada com sucesso!");
     } catch (error) {
       console.error("Erro ao atualizar propriedade:", error);

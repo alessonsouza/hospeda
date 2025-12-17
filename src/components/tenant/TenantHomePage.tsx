@@ -1,54 +1,114 @@
-import { notFound } from "next/navigation";
-import Link from "next/link";
-import { prisma } from "@/lib/prisma";
-import { PropertyGallery } from "./PropertyGallery";
-import { PropertyInfo } from "./PropertyInfo";
-import { AmenitiesList } from "./AmenitiesList";
-import { BookingWidget } from "./BookingWidget";
-import { MapPin, Phone, Mail } from "lucide-react";
+import { Link } from "@tanstack/react-router"
+import { createServerFn } from "@tanstack/react-start"
+import { prisma } from "@/lib/prisma"
+import { PropertyGallery } from "./PropertyGallery"
+import { PropertyInfo } from "./PropertyInfo"
+import { AmenitiesList } from "./AmenitiesList"
+import { BookingWidget } from "./BookingWidget"
+import { MapPin, Phone, Mail } from "lucide-react"
 
 interface TenantHomePageProps {
-  tenantSlug: string;
+  tenantSlug: string
 }
 
-async function getTenantData(slug: string) {
-  const tenant = await prisma.tenant.findUnique({
-    where: { slug },
-  });
+export const getTenantPageData = createServerFn({ method: "GET" })
+  .inputValidator((data: { slug: string }) => data)
+  .handler(async ({ data }) => {
+    const tenant = await prisma.tenant.findUnique({
+      where: { slug: data.slug },
+    })
 
-  if (!tenant) {
-    return null;
-  }
+    if (!tenant) {
+      return null
+    }
 
-  const property = await prisma.property.findFirst({
-    where: {
-      tenantId: tenant.id,
-      isPublished: true,
-      isActive: true,
-    },
-    include: {
-      images: {
-        orderBy: { order: "asc" },
+    const property = await prisma.property.findFirst({
+      where: {
+        tenantId: tenant.id,
+        isPublished: true,
+        isActive: true,
       },
-      amenities: {
-        include: {
-          amenity: true,
+      include: {
+        images: {
+          orderBy: { order: "asc" },
+        },
+        amenities: {
+          include: {
+            amenity: true,
+          },
         },
       },
-    },
-  });
+    })
 
-  return { tenant, property };
-}
+    if (!property) {
+      return {
+        tenant: {
+          id: tenant.id,
+          name: tenant.name,
+          slug: tenant.slug,
+          logo: tenant.logo,
+          primaryColor: tenant.primaryColor,
+          ownerName: tenant.ownerName,
+          ownerEmail: tenant.ownerEmail,
+          ownerPhone: tenant.ownerPhone,
+        },
+        property: null,
+      }
+    }
 
-export async function TenantHomePage({ tenantSlug }: TenantHomePageProps) {
-  const data = await getTenantData(tenantSlug);
+    return {
+      tenant: {
+        id: tenant.id,
+        name: tenant.name,
+        slug: tenant.slug,
+        logo: tenant.logo,
+        primaryColor: tenant.primaryColor,
+        ownerName: tenant.ownerName,
+        ownerEmail: tenant.ownerEmail,
+        ownerPhone: tenant.ownerPhone,
+      },
+      property: {
+        id: property.id,
+        name: property.name,
+        description: property.description,
+        address: property.address,
+        city: property.city,
+        state: property.state,
+        zipCode: property.zipCode,
+        latitude: property.latitude,
+        longitude: property.longitude,
+        maxGuests: property.maxGuests,
+        bedrooms: property.bedrooms,
+        beds: property.beds,
+        bathrooms: property.bathrooms,
+        basePrice: property.basePrice,
+        cleaningFee: property.cleaningFee,
+        extraGuestFee: property.extraGuestFee,
+        minGuestsForFee: property.minGuestsForFee,
+        minNights: property.minNights,
+        checkInTime: property.checkInTime,
+        checkOutTime: property.checkOutTime,
+        advanceNotice: property.advanceNotice,
+        images: property.images.map((img) => ({
+          id: img.id,
+          url: img.url,
+          alt: img.alt,
+          isCover: img.isCover,
+        })),
+        amenities: property.amenities.map((pa) => ({
+          id: pa.amenity.id,
+          name: pa.amenity.name,
+          icon: pa.amenity.icon,
+          category: pa.amenity.category,
+        })),
+      },
+    }
+  })
 
-  if (!data) {
-    notFound();
-  }
+type TenantData = Awaited<ReturnType<typeof getTenantPageData>>
 
-  const { tenant, property } = data;
+export function TenantHomePage({ data }: { data: NonNullable<TenantData> }) {
+  const { tenant, property } = data
 
   if (!property) {
     return (
@@ -66,10 +126,8 @@ export async function TenantHomePage({ tenantSlug }: TenantHomePageProps) {
         </main>
         <TenantFooter tenant={tenant} />
       </div>
-    );
+    )
   }
-
-  const amenities = property.amenities.map((pa) => pa.amenity);
 
   return (
     <div
@@ -141,7 +199,7 @@ export async function TenantHomePage({ tenantSlug }: TenantHomePageProps) {
                   <h2 className="text-xl font-semibold text-gray-900 mb-4">
                     Comodidades
                   </h2>
-                  <AmenitiesList amenities={amenities} />
+                  <AmenitiesList amenities={property.amenities} />
                 </div>
 
                 {/* Localizacao */}
@@ -218,25 +276,25 @@ export async function TenantHomePage({ tenantSlug }: TenantHomePageProps) {
 
       <TenantFooter tenant={tenant} />
     </div>
-  );
+  )
 }
 
 interface TenantType {
-  id: string;
-  name: string;
-  slug: string;
-  logo: string | null;
-  primaryColor: string;
-  ownerName: string;
-  ownerEmail: string;
-  ownerPhone: string | null;
+  id: string
+  name: string
+  slug: string
+  logo: string | null
+  primaryColor: string
+  ownerName: string
+  ownerEmail: string
+  ownerPhone: string | null
 }
 
 function TenantHeader({ tenant }: { tenant: TenantType }) {
   return (
     <header className="border-b bg-white sticky top-0 z-50">
       <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-3">
+        <Link to="/" className="flex items-center gap-3">
           {tenant.logo ? (
             <img src={tenant.logo} alt={tenant.name} className="h-10" />
           ) : (
@@ -250,34 +308,34 @@ function TenantHeader({ tenant }: { tenant: TenantType }) {
         </Link>
         <nav className="flex items-center gap-6">
           <Link
-            href="/"
+            to="/"
             className="text-sm font-medium text-gray-600 hover:text-gray-900"
           >
             Inicio
           </Link>
-          <Link
+          <a
             href="#comodidades"
             className="text-sm font-medium text-gray-600 hover:text-gray-900"
           >
             Comodidades
-          </Link>
-          <Link
+          </a>
+          <a
             href="#localizacao"
             className="text-sm font-medium text-gray-600 hover:text-gray-900"
           >
             Localizacao
-          </Link>
-          <Link
+          </a>
+          <a
             href="#reservar"
             className="rounded-md px-4 py-2 text-sm font-medium text-white transition-colors"
             style={{ backgroundColor: tenant.primaryColor }}
           >
             Reservar
-          </Link>
+          </a>
         </nav>
       </div>
     </header>
-  );
+  )
 }
 
 function TenantFooter({ tenant }: { tenant: TenantType }) {
@@ -342,5 +400,5 @@ function TenantFooter({ tenant }: { tenant: TenantType }) {
         </div>
       </div>
     </footer>
-  );
+  )
 }

@@ -1,6 +1,4 @@
-"use client";
-
-import { useRouter, useSearchParams } from "next/navigation";
+import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -58,8 +56,7 @@ export function BookingCalendar({
   selectedYear,
   selectedPropertyId,
 }: BookingCalendarProps) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const navigate = useNavigate();
 
   const currentDate = new Date(selectedYear, selectedMonth, 1);
   const monthStart = startOfMonth(currentDate);
@@ -86,20 +83,25 @@ export function BookingCalendar({
 
   const navigateMonth = (direction: number) => {
     const newDate = new Date(selectedYear, selectedMonth + direction, 1);
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("month", newDate.getMonth().toString());
-    params.set("year", newDate.getFullYear().toString());
-    router.push(`/admin/bookings/calendar?${params.toString()}`);
+    navigate({
+      to: "/admin/bookings/calendar",
+      search: {
+        month: newDate.getMonth(),
+        year: newDate.getFullYear(),
+        propertyId: selectedPropertyId || undefined,
+      },
+    });
   };
 
   const handlePropertyChange = (value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value === "all") {
-      params.delete("propertyId");
-    } else {
-      params.set("propertyId", value);
-    }
-    router.push(`/admin/bookings/calendar?${params.toString()}`);
+    navigate({
+      to: "/admin/bookings/calendar",
+      search: {
+        month: selectedMonth,
+        year: selectedYear,
+        propertyId: value === "all" ? undefined : value,
+      },
+    });
   };
 
   const getBookingsForDay = (day: Date) => {

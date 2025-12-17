@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -36,8 +34,13 @@ function generateSlug(name: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
-export function NewPropertyForm() {
-  const router = useRouter();
+interface NewPropertyFormProps {
+  tenantId: string;
+  tenantSlug: string;
+}
+
+export function NewPropertyForm({ tenantId, tenantSlug }: NewPropertyFormProps) {
+  const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
 
   const {
@@ -78,6 +81,7 @@ export function NewPropertyForm() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "X-Tenant-Slug": tenantSlug,
         },
         body: JSON.stringify({
           name: data.name,
@@ -90,7 +94,7 @@ export function NewPropertyForm() {
           bedrooms: parseInt(data.bedrooms, 10),
           beds: parseInt(data.beds, 10),
           bathrooms: parseInt(data.bathrooms, 10),
-          basePrice: Math.round(parseFloat(data.basePrice) * 100), // Converter para centavos
+          basePrice: Math.round(parseFloat(data.basePrice) * 100),
         }),
       });
 
@@ -100,7 +104,7 @@ export function NewPropertyForm() {
       }
 
       const property = await response.json();
-      router.push(`/admin/properties/${property.id}`);
+      navigate({ to: `/admin/properties/${property.id}` });
     } catch (error) {
       console.error("Erro ao criar propriedade:", error);
       alert(error instanceof Error ? error.message : "Erro ao criar propriedade. Tente novamente.");
@@ -251,7 +255,7 @@ export function NewPropertyForm() {
         <Button
           type="button"
           variant="outline"
-          onClick={() => router.push("/admin/properties")}
+          onClick={() => navigate({ to: "/admin/properties" })}
         >
           Cancelar
         </Button>

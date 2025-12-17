@@ -1,40 +1,35 @@
-"use client";
-
-import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { useNavigate, useSearch } from "@tanstack/react-router"
+import { Button } from "@/components/ui/button"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/select"
 
 const statusOptions = [
   { value: "all", label: "Todos os status" },
   { value: "pending", label: "Pendentes" },
   { value: "confirmed", label: "Confirmadas" },
   { value: "cancelled", label: "Canceladas" },
-];
+]
 
 export function BookingFilters() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const currentStatus = searchParams.get("status") || "all";
+  const navigate = useNavigate()
+  const search = useSearch({ from: "/admin/bookings/" })
+  const currentStatus = (search as { status?: string }).status || "all"
 
   const handleStatusChange = (value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value === "all") {
-      params.delete("status");
-    } else {
-      params.set("status", value);
-    }
-    router.push(`/admin/bookings?${params.toString()}`);
-  };
+    navigate({
+      to: "/admin/bookings",
+      search: value === "all" ? {} : { status: value },
+    })
+  }
 
   const handleClearFilters = () => {
-    router.push("/admin/bookings");
-  };
+    navigate({ to: "/admin/bookings", search: {} })
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -57,5 +52,5 @@ export function BookingFilters() {
         </Button>
       )}
     </div>
-  );
+  )
 }

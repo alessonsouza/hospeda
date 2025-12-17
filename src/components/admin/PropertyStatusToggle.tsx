@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 
@@ -16,6 +14,7 @@ export function PropertyStatusToggle({
 }: PropertyStatusToggleProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [published, setPublished] = useState(isPublished);
 
   const handleToggle = async () => {
     setIsLoading(true);
@@ -25,14 +24,15 @@ export function PropertyStatusToggle({
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ isPublished: !isPublished }),
+        body: JSON.stringify({ isPublished: !published }),
       });
 
       if (!response.ok) {
         throw new Error("Falha ao atualizar propriedade");
       }
 
-      router.refresh();
+      setPublished(!published);
+      router.invalidate();
     } catch (error) {
       console.error("Erro ao atualizar propriedade:", error);
       alert("Erro ao atualizar propriedade. Tente novamente.");
@@ -47,11 +47,11 @@ export function PropertyStatusToggle({
       size="sm"
       onClick={handleToggle}
       disabled={isLoading}
-      title={isPublished ? "Despublicar" : "Publicar"}
+      title={published ? "Despublicar" : "Publicar"}
     >
       {isLoading ? (
         <Loader2 className="h-3 w-3 animate-spin" />
-      ) : isPublished ? (
+      ) : published ? (
         <EyeOff className="h-3 w-3" />
       ) : (
         <Eye className="h-3 w-3" />

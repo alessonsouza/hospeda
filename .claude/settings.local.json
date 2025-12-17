@@ -15,7 +15,26 @@
       "Bash(tree:*)",
       "Bash(wc:*)",
       "WebFetch(domain:tanstack.com)",
-      "WebFetch(domain:www.better-auth.com)"
+      "WebFetch(domain:www.better-auth.com)",
+      "Bash(npm uninstall:*)",
+      "Bash(npm i:*)",
+      "Bash(find:*)",
+      "Bash(npm run dev:*)",
+      "Bash(npx vite build:*)",
+      "mcp__plugin_compound-engineering_context7__resolve-library-id",
+      "mcp__plugin_compound-engineering_context7__get-library-docs",
+      "Bash(npx @better-auth/cli generate:*)",
+      "Bash(pkill:*)",
+      "Bash(true pkill -f node.*vite)",
+      "Bash(xargs kill -9)",
+      "Bash(psql:*)",
+      "Bash(python3:*)",
+      "Bash(grep:*)",
+      "Bash(for file in src/components/ui/checkbox.tsx src/components/ui/alert-dialog.tsx src/components/booking/CopyButton.tsx src/components/ui/sheet.tsx src/components/ui/separator.tsx src/components/ui/avatar.tsx src/components/ui/sonner.tsx src/components/ui/tabs.tsx src/components/ui/table.tsx src/components/ui/form.tsx src/components/ui/popover.tsx src/components/ui/calendar.tsx src/components/ui/select.tsx src/components/ui/dropdown-menu.tsx src/components/ui/dialog.tsx src/components/ui/label.tsx)",
+      "Bash(do sed -i '/^\"\"use client\"\"$/d' \"$file\")",
+      "Bash(echo:*)",
+      "Bash(done)",
+      "Bash(git add:*)"
     ]
   }
 }

@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -61,7 +59,7 @@ export function SettingsContactForm({ tenant }: SettingsContactFormProps) {
         throw new Error("Falha ao salvar configuracoes");
       }
 
-      router.refresh();
+      router.invalidate();
       alert("Informacoes de contato salvas com sucesso!");
     } catch (error) {
       console.error("Error saving settings:", error);

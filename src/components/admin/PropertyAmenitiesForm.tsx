@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -97,7 +95,7 @@ export function PropertyAmenitiesForm({
         throw new Error("Falha ao atualizar comodidades");
       }
 
-      router.refresh();
+      router.invalidate();
       alert("Comodidades atualizadas com sucesso!");
     } catch (error) {
       console.error("Erro ao atualizar comodidades:", error);

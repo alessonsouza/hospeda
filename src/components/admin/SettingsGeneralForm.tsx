@@ -1,11 +1,8 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -111,7 +108,7 @@ export function SettingsGeneralForm({ tenant }: SettingsGeneralFormProps) {
         throw new Error("Falha ao salvar configuracoes");
       }
 
-      router.refresh();
+      router.invalidate();
       alert("Configuracoes salvas com sucesso!");
     } catch (error) {
       console.error("Error saving settings:", error);
@@ -130,11 +127,10 @@ export function SettingsGeneralForm({ tenant }: SettingsGeneralFormProps) {
           <div className="relative h-24 w-24 overflow-hidden rounded-lg border bg-gray-100">
             {logo ? (
               <>
-                <Image
+                <img
                   src={logo}
                   alt="Logo"
-                  fill
-                  className="object-contain"
+                  className="w-full h-full object-contain"
                 />
                 <button
                   type="button"

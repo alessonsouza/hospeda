@@ -1,15 +1,13 @@
-"use client";
-
-import { useState } from "react";
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Loader2 } from "lucide-react";
+import { useState } from "react"
+import { useNavigate } from "@tanstack/react-router"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
+import { signIn, signUp } from "@/lib/auth-client"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Loader2 } from "lucide-react"
 
 const registerSchema = z
   .object({
@@ -21,15 +19,15 @@ const registerSchema = z
   .refine((data) => data.password === data.confirmPassword, {
     message: "Senhas nao conferem",
     path: ["confirmPassword"],
-  });
+  })
 
-type RegisterFormData = z.infer<typeof registerSchema>;
+type RegisterFormData = z.infer<typeof registerSchema>
 
 export function RegisterForm() {
-  const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate()
+  const [isLoading, setIsLoading] = useState(false)
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const {
     register,
@@ -37,61 +35,45 @@ export function RegisterForm() {
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
-  });
+  })
 
   const onSubmit = async (data: RegisterFormData) => {
-    setIsLoading(true);
-    setError(null);
+    setIsLoading(true)
+    setError(null)
 
     try {
-      // Primeiro, criar o usuário
-      const response = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: data.name,
-          email: data.email,
-          password: data.password,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Erro ao criar conta");
-      }
-
-      // Fazer login automaticamente
-      const result = await signIn("credentials", {
+      const result = await signUp.email({
+        name: data.name,
         email: data.email,
         password: data.password,
-        redirect: false,
-      });
+      })
 
-      if (result?.error) {
-        setError("Conta criada, mas erro ao fazer login. Tente fazer login manualmente.");
-      } else {
-        router.push("/admin");
-        router.refresh();
+      if (result.error) {
+        throw new Error(result.error.message || "Erro ao criar conta")
       }
+
+      // Navigate to admin after successful signup
+      navigate({ to: "/admin" })
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao criar conta. Tente novamente.");
+      setError(err instanceof Error ? err.message : "Erro ao criar conta. Tente novamente.")
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   const handleGoogleSignIn = async () => {
-    setIsGoogleLoading(true);
+    setIsGoogleLoading(true)
     try {
-      await signIn("google", { callbackUrl: "/admin" });
+      await signIn.social({
+        provider: "google",
+        callbackURL: "/admin",
+      })
     } catch {
-      setError("Erro ao fazer login com Google.");
+      setError("Erro ao fazer login com Google.")
     } finally {
-      setIsGoogleLoading(false);
+      setIsGoogleLoading(false)
     }
-  };
+  }
 
   return (
     <div className="space-y-6">
@@ -203,5 +185,5 @@ export function RegisterForm() {
         Google
       </Button>
     </div>
-  );
+  )
 }
