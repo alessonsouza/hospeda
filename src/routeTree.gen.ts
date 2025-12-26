@@ -16,6 +16,8 @@ import { Route as IndexRouteImport } from './app/index'
 import { Route as AdminIndexRouteImport } from './app/admin/index'
 import { Route as BookingNewRouteImport } from './app/booking/new'
 import { Route as BookingIdRouteImport } from './app/booking/$id'
+import { Route as ApiUploadRouteImport } from './app/api/upload'
+import { Route as ApiSettingsRouteImport } from './app/api/settings'
 import { Route as AdminSettingsRouteImport } from './app/admin/settings'
 import { Route as AdminPropertiesIndexRouteImport } from './app/admin/properties/index'
 import { Route as AdminBookingsIndexRouteImport } from './app/admin/bookings/index'
@@ -23,6 +25,8 @@ import { Route as ApiAuthSplatRouteImport } from './app/api/auth/$'
 import { Route as AdminPropertiesNewRouteImport } from './app/admin/properties/new'
 import { Route as AdminPropertiesIdRouteImport } from './app/admin/properties/$id'
 import { Route as AdminBookingsCalendarRouteImport } from './app/admin/bookings/calendar'
+import { Route as ApiPropertiesPropertyIdImagesRouteImport } from './app/api/properties/$propertyId/images'
+import { Route as ApiPropertiesPropertyIdImagesImageIdRouteImport } from './app/api/properties/$propertyId/images/$imageId'
 
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
@@ -57,6 +61,16 @@ const BookingNewRoute = BookingNewRouteImport.update({
 const BookingIdRoute = BookingIdRouteImport.update({
   id: '/booking/$id',
   path: '/booking/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUploadRoute = ApiUploadRouteImport.update({
+  id: '/api/upload',
+  path: '/api/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSettingsRoute = ApiSettingsRouteImport.update({
+  id: '/api/settings',
+  path: '/api/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
@@ -94,6 +108,18 @@ const AdminBookingsCalendarRoute = AdminBookingsCalendarRouteImport.update({
   path: '/bookings/calendar',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiPropertiesPropertyIdImagesRoute =
+  ApiPropertiesPropertyIdImagesRouteImport.update({
+    id: '/api/properties/$propertyId/images',
+    path: '/api/properties/$propertyId/images',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPropertiesPropertyIdImagesImageIdRoute =
+  ApiPropertiesPropertyIdImagesImageIdRouteImport.update({
+    id: '/$imageId',
+    path: '/$imageId',
+    getParentRoute: () => ApiPropertiesPropertyIdImagesRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -101,6 +127,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/api/settings': typeof ApiSettingsRoute
+  '/api/upload': typeof ApiUploadRoute
   '/booking/$id': typeof BookingIdRoute
   '/booking/new': typeof BookingNewRoute
   '/admin/': typeof AdminIndexRoute
@@ -110,12 +138,16 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/admin/bookings': typeof AdminBookingsIndexRoute
   '/admin/properties': typeof AdminPropertiesIndexRoute
+  '/api/properties/$propertyId/images': typeof ApiPropertiesPropertyIdImagesRouteWithChildren
+  '/api/properties/$propertyId/images/$imageId': typeof ApiPropertiesPropertyIdImagesImageIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/api/settings': typeof ApiSettingsRoute
+  '/api/upload': typeof ApiUploadRoute
   '/booking/$id': typeof BookingIdRoute
   '/booking/new': typeof BookingNewRoute
   '/admin': typeof AdminIndexRoute
@@ -125,6 +157,8 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/admin/bookings': typeof AdminBookingsIndexRoute
   '/admin/properties': typeof AdminPropertiesIndexRoute
+  '/api/properties/$propertyId/images': typeof ApiPropertiesPropertyIdImagesRouteWithChildren
+  '/api/properties/$propertyId/images/$imageId': typeof ApiPropertiesPropertyIdImagesImageIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -133,6 +167,8 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/api/settings': typeof ApiSettingsRoute
+  '/api/upload': typeof ApiUploadRoute
   '/booking/$id': typeof BookingIdRoute
   '/booking/new': typeof BookingNewRoute
   '/admin/': typeof AdminIndexRoute
@@ -142,6 +178,8 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/admin/bookings/': typeof AdminBookingsIndexRoute
   '/admin/properties/': typeof AdminPropertiesIndexRoute
+  '/api/properties/$propertyId/images': typeof ApiPropertiesPropertyIdImagesRouteWithChildren
+  '/api/properties/$propertyId/images/$imageId': typeof ApiPropertiesPropertyIdImagesImageIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +189,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/admin/settings'
+    | '/api/settings'
+    | '/api/upload'
     | '/booking/$id'
     | '/booking/new'
     | '/admin/'
@@ -160,12 +200,16 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/admin/bookings'
     | '/admin/properties'
+    | '/api/properties/$propertyId/images'
+    | '/api/properties/$propertyId/images/$imageId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/register'
     | '/admin/settings'
+    | '/api/settings'
+    | '/api/upload'
     | '/booking/$id'
     | '/booking/new'
     | '/admin'
@@ -175,6 +219,8 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/admin/bookings'
     | '/admin/properties'
+    | '/api/properties/$propertyId/images'
+    | '/api/properties/$propertyId/images/$imageId'
   id:
     | '__root__'
     | '/'
@@ -182,6 +228,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/admin/settings'
+    | '/api/settings'
+    | '/api/upload'
     | '/booking/$id'
     | '/booking/new'
     | '/admin/'
@@ -191,6 +239,8 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/admin/bookings/'
     | '/admin/properties/'
+    | '/api/properties/$propertyId/images'
+    | '/api/properties/$propertyId/images/$imageId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -198,9 +248,12 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  ApiSettingsRoute: typeof ApiSettingsRoute
+  ApiUploadRoute: typeof ApiUploadRoute
   BookingIdRoute: typeof BookingIdRoute
   BookingNewRoute: typeof BookingNewRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiPropertiesPropertyIdImagesRoute: typeof ApiPropertiesPropertyIdImagesRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -254,6 +307,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BookingIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/upload': {
+      id: '/api/upload'
+      path: '/api/upload'
+      fullPath: '/api/upload'
+      preLoaderRoute: typeof ApiUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/settings': {
+      id: '/api/settings'
+      path: '/api/settings'
+      fullPath: '/api/settings'
+      preLoaderRoute: typeof ApiSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/settings': {
       id: '/admin/settings'
       path: '/settings'
@@ -303,6 +370,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBookingsCalendarRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/properties/$propertyId/images': {
+      id: '/api/properties/$propertyId/images'
+      path: '/api/properties/$propertyId/images'
+      fullPath: '/api/properties/$propertyId/images'
+      preLoaderRoute: typeof ApiPropertiesPropertyIdImagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/properties/$propertyId/images/$imageId': {
+      id: '/api/properties/$propertyId/images/$imageId'
+      path: '/$imageId'
+      fullPath: '/api/properties/$propertyId/images/$imageId'
+      preLoaderRoute: typeof ApiPropertiesPropertyIdImagesImageIdRouteImport
+      parentRoute: typeof ApiPropertiesPropertyIdImagesRoute
+    }
   }
 }
 
@@ -328,14 +409,33 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface ApiPropertiesPropertyIdImagesRouteChildren {
+  ApiPropertiesPropertyIdImagesImageIdRoute: typeof ApiPropertiesPropertyIdImagesImageIdRoute
+}
+
+const ApiPropertiesPropertyIdImagesRouteChildren: ApiPropertiesPropertyIdImagesRouteChildren =
+  {
+    ApiPropertiesPropertyIdImagesImageIdRoute:
+      ApiPropertiesPropertyIdImagesImageIdRoute,
+  }
+
+const ApiPropertiesPropertyIdImagesRouteWithChildren =
+  ApiPropertiesPropertyIdImagesRoute._addFileChildren(
+    ApiPropertiesPropertyIdImagesRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  ApiSettingsRoute: ApiSettingsRoute,
+  ApiUploadRoute: ApiUploadRoute,
   BookingIdRoute: BookingIdRoute,
   BookingNewRoute: BookingNewRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiPropertiesPropertyIdImagesRoute:
+    ApiPropertiesPropertyIdImagesRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
