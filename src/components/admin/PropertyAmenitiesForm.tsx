@@ -1,8 +1,5 @@
 import { useState } from "react";
 import { useRouter } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import {
   Wifi,
@@ -48,120 +45,124 @@ interface Amenity {
   icon: string | null;
 }
 
-interface PropertyAmenity {
-  amenity: Amenity;
-}
-
 interface PropertyAmenitiesFormProps {
-  property: {
-    id: string;
-    amenities: PropertyAmenity[];
-  };
-  allAmenities: Amenity[];
+  propertyId: string;
+  amenities: Amenity[];
+  selectedAmenityIds: string[];
 }
 
 export function PropertyAmenitiesForm({
-  property,
-  allAmenities,
+  propertyId,
+  amenities,
+  selectedAmenityIds,
 }: PropertyAmenitiesFormProps) {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
+  const [savingId, setSavingId] = useState<string | null>(null);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>(
-    property.amenities.map((pa) => pa.amenity.id)
+    selectedAmenityIds
   );
 
-  const handleToggle = (amenityId: string) => {
-    setSelectedAmenities((prev) =>
-      prev.includes(amenityId)
-        ? prev.filter((id) => id !== amenityId)
-        : [...prev, amenityId]
-    );
-  };
+  const handleToggle = async (amenityId: string) => {
+    const newSelected = selectedAmenities.includes(amenityId)
+      ? selectedAmenities.filter((id) => id !== amenityId)
+      : [...selectedAmenities, amenityId];
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
+    setSelectedAmenities(newSelected);
+    setSavingId(amenityId);
 
     try {
-      const response = await fetch(`/api/properties/${property.id}/amenities`, {
+      const response = await fetch(`/api/properties/${propertyId}/amenities`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ amenityIds: selectedAmenities }),
+        body: JSON.stringify({ amenityIds: newSelected }),
       });
 
       if (!response.ok) {
+        // Reverter em caso de erro
+        setSelectedAmenities(selectedAmenities);
         throw new Error("Falha ao atualizar comodidades");
       }
 
       router.invalidate();
-      alert("Comodidades atualizadas com sucesso!");
     } catch (error) {
       console.error("Erro ao atualizar comodidades:", error);
-      alert("Erro ao atualizar comodidades. Tente novamente.");
     } finally {
-      setIsLoading(false);
+      setSavingId(null);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="rounded-lg border bg-white p-6 shadow-sm">
-        <h3 className="mb-4 text-lg font-semibold">Comodidades Disponiveis</h3>
-        <p className="mb-4 text-sm text-gray-500">
-          Selecione as comodidades que sua propriedade oferece.
-        </p>
+    <div className="rounded-lg border bg-white p-6 shadow-sm">
+      <h3 className="mb-4 text-lg font-semibold">Comodidades Disponiveis</h3>
+      <p className="mb-4 text-sm text-gray-500">
+        Selecione as comodidades que sua propriedade oferece.
+      </p>
 
-        {allAmenities.length === 0 ? (
-          <p className="text-gray-500">Nenhuma comodidade cadastrada.</p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-            {allAmenities.map((amenity) => {
-              const IconComponent = amenity.icon
-                ? iconMap[amenity.icon] || Sparkles
-                : Sparkles;
-              const isSelected = selectedAmenities.includes(amenity.id);
+      {amenities.length === 0 ? (
+        <p className="text-gray-500">Nenhuma comodidade cadastrada.</p>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+          {amenities.map((amenity) => {
+            const IconComponent = amenity.icon
+              ? iconMap[amenity.icon] || Sparkles
+              : Sparkles;
+            const isSelected = selectedAmenities.includes(amenity.id);
+            const isSaving = savingId === amenity.id;
 
-              return (
+            return (
+              <div
+                key={amenity.id}
+                role="button"
+                tabIndex={0}
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors ${
+                  isSelected
+                    ? "border-emerald-500 bg-emerald-50"
+                    : "border-gray-200 hover:bg-gray-50"
+                } ${isSaving ? "opacity-70 pointer-events-none" : ""}`}
+                onClick={() => handleToggle(amenity.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleToggle(amenity.id);
+                  }
+                }}
+              >
                 <div
-                  key={amenity.id}
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors ${
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                     isSelected
-                      ? "border-emerald-500 bg-emerald-50"
-                      : "border-gray-200 hover:bg-gray-50"
+                      ? "border-emerald-500 bg-emerald-500 text-white"
+                      : "border-gray-300 bg-white"
                   }`}
-                  onClick={() => handleToggle(amenity.id)}
                 >
-                  <Checkbox
-                    id={amenity.id}
-                    checked={isSelected}
-                    onCheckedChange={() => handleToggle(amenity.id)}
-                  />
-                  <IconComponent
-                    className={`h-5 w-5 ${
-                      isSelected ? "text-emerald-600" : "text-gray-400"
-                    }`}
-                  />
-                  <Label
-                    htmlFor={amenity.id}
-                    className="cursor-pointer font-normal"
-                  >
-                    {amenity.name}
-                  </Label>
+                  {isSaving ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : isSelected ? (
+                    <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none">
+                      <path
+                        d="M10 3L4.5 8.5L2 6"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  ) : null}
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <div className="flex justify-end">
-        <Button type="submit" disabled={isLoading}>
-          {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Salvar Comodidades
-        </Button>
-      </div>
-    </form>
+                <IconComponent
+                  className={`h-5 w-5 ${
+                    isSelected ? "text-emerald-600" : "text-gray-400"
+                  }`}
+                />
+                <span className="font-normal">
+                  {amenity.name}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

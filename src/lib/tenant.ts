@@ -1,25 +1,30 @@
-import { prisma } from "./prisma"
-import type { Tenant } from "@prisma/client"
+import { db, tenant } from "@/db"
+import { eq } from "drizzle-orm"
+
+export type Tenant = typeof tenant.$inferSelect
 
 export const TENANT_HEADER = "x-tenant-id"
 export const TENANT_SLUG_HEADER = "x-tenant-slug"
 
 export async function getTenantBySlug(slug: string): Promise<Tenant | null> {
-  return prisma.tenant.findUnique({
-    where: { slug },
+  const result = await db.query.tenant.findFirst({
+    where: eq(tenant.slug, slug),
   })
+  return result ?? null
 }
 
 export async function getTenantByDomain(domain: string): Promise<Tenant | null> {
-  return prisma.tenant.findUnique({
-    where: { customDomain: domain },
+  const result = await db.query.tenant.findFirst({
+    where: eq(tenant.customDomain, domain),
   })
+  return result ?? null
 }
 
 export async function getTenantById(id: string): Promise<Tenant | null> {
-  return prisma.tenant.findUnique({
-    where: { id },
+  const result = await db.query.tenant.findFirst({
+    where: eq(tenant.id, id),
   })
+  return result ?? null
 }
 
 export async function resolveTenant(request: Request): Promise<Tenant | null> {
@@ -32,22 +37,22 @@ export async function resolveTenant(request: Request): Promise<Tenant | null> {
     return getTenantBySlug(tenantSlugHeader)
   }
 
-  // 2. Subdomínio (produção)
+  // 2. Subdominio (producao)
   // Formato: cabana-do-joao.hospeda.app
   const hostParts = hostname.split(".")
   if (hostParts.length >= 3) {
     const subdomain = hostParts[0]
-    // Ignorar subdomínios especiais
+    // Ignorar subdominios especiais
     if (!["www", "admin", "api"].includes(subdomain)) {
-      const tenant = await getTenantBySlug(subdomain)
-      if (tenant) {
-        return tenant
+      const tenantResult = await getTenantBySlug(subdomain)
+      if (tenantResult) {
+        return tenantResult
       }
     }
   }
 
-  // 3. Domínio customizado
-  // Ignorar localhost e domínio principal
+  // 3. Dominio customizado
+  // Ignorar localhost e dominio principal
   if (hostname !== "localhost" && !hostname.endsWith("hospeda.app")) {
     return getTenantByDomain(hostname)
   }
@@ -81,16 +86,16 @@ export function isApiRoute(pathname: string): boolean {
  * Falls back to first tenant if none can be resolved from request.
  */
 export async function resolveTenantOrFallback(request: Request): Promise<Tenant> {
-  let tenant = await resolveTenant(request)
+  let tenantResult = await resolveTenant(request)
 
   // For development/demo: if no tenant from request, get first tenant
-  if (!tenant) {
-    tenant = await prisma.tenant.findFirst()
+  if (!tenantResult) {
+    tenantResult = await db.query.tenant.findFirst() ?? null
   }
 
-  if (!tenant) {
+  if (!tenantResult) {
     throw new Error("No tenant available")
   }
 
-  return tenant
+  return tenantResult
 }

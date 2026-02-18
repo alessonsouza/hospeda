@@ -121,10 +121,10 @@ export function SettingsGeneralForm({ tenant }: SettingsGeneralFormProps) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {/* Logo Section */}
-      <div className="rounded-lg border bg-white p-6 shadow-sm">
-        <h3 className="mb-4 text-lg font-semibold">Logo</h3>
+      <div className="rounded-2xl bg-white/10 backdrop-blur-lg border border-white/15 p-6">
+        <h3 className="mb-4 text-lg font-semibold text-white">Logo</h3>
         <div className="flex items-start gap-6">
-          <div className="relative h-24 w-24 overflow-hidden rounded-lg border bg-gray-100">
+          <div className="relative h-24 w-24 overflow-hidden rounded-lg border border-white/20 bg-white/5">
             {logo ? (
               <>
                 <img
@@ -141,7 +141,7 @@ export function SettingsGeneralForm({ tenant }: SettingsGeneralFormProps) {
                 </button>
               </>
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-gray-400">
+              <div className="flex h-full w-full items-center justify-center text-white/40">
                 <Upload className="h-8 w-8" />
               </div>
             )}
@@ -150,7 +150,7 @@ export function SettingsGeneralForm({ tenant }: SettingsGeneralFormProps) {
             <Label htmlFor="logo-upload" className="cursor-pointer">
               <Button
                 type="button"
-                variant="outline"
+                variant="glass"
                 disabled={isUploading}
                 asChild
               >
@@ -171,7 +171,7 @@ export function SettingsGeneralForm({ tenant }: SettingsGeneralFormProps) {
               className="hidden"
               onChange={handleLogoUpload}
             />
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-white/50">
               PNG, JPG, WebP ou SVG. Recomendado: 200x200px
             </p>
           </div>
@@ -179,20 +179,25 @@ export function SettingsGeneralForm({ tenant }: SettingsGeneralFormProps) {
       </div>
 
       {/* Business Name */}
-      <div className="rounded-lg border bg-white p-6 shadow-sm">
-        <h3 className="mb-4 text-lg font-semibold">Nome do Negocio</h3>
+      <div className="rounded-2xl bg-white/10 backdrop-blur-lg border border-white/15 p-6">
+        <h3 className="mb-4 text-lg font-semibold text-white">Nome do Negocio</h3>
         <div className="max-w-md space-y-2">
-          <Label htmlFor="name">Nome</Label>
-          <Input id="name" {...register("name")} placeholder="Cabana do Joao" />
+          <Label htmlFor="name" className="text-white/80">Nome</Label>
+          <Input
+            id="name"
+            {...register("name")}
+            placeholder="Cabana do Joao"
+            className="bg-white/10 border-white/20 text-white placeholder:text-white/40"
+          />
           {errors.name && (
-            <p className="text-sm text-red-500">{errors.name.message}</p>
+            <p className="text-sm text-red-400">{errors.name.message}</p>
           )}
         </div>
       </div>
 
       {/* Primary Color */}
-      <div className="rounded-lg border bg-white p-6 shadow-sm">
-        <h3 className="mb-4 text-lg font-semibold">Cor Primaria</h3>
+      <div className="rounded-2xl bg-white/10 backdrop-blur-lg border border-white/15 p-6">
+        <h3 className="mb-4 text-lg font-semibold text-white">Cor Primaria</h3>
         <div className="space-y-4">
           {/* Color Presets */}
           <div className="flex flex-wrap gap-2">
@@ -203,8 +208,8 @@ export function SettingsGeneralForm({ tenant }: SettingsGeneralFormProps) {
                 onClick={() => setValue("primaryColor", color.value)}
                 className={`h-10 w-10 rounded-lg border-2 transition-all ${
                   primaryColor === color.value
-                    ? "border-gray-900 ring-2 ring-gray-200"
-                    : "border-transparent hover:border-gray-300"
+                    ? "border-white ring-2 ring-white/30"
+                    : "border-transparent hover:border-white/30"
                 }`}
                 style={{ backgroundColor: color.value }}
                 title={color.name}
@@ -219,11 +224,11 @@ export function SettingsGeneralForm({ tenant }: SettingsGeneralFormProps) {
                 type="color"
                 value={primaryColor}
                 onChange={(e) => setValue("primaryColor", e.target.value)}
-                className="h-10 w-10 cursor-pointer rounded border"
+                className="h-10 w-10 cursor-pointer rounded border border-white/20 bg-white/10"
               />
               <Input
                 {...register("primaryColor")}
-                className="w-28 font-mono"
+                className="w-28 font-mono bg-white/10 border-white/20 text-white"
                 placeholder="#10b981"
               />
             </div>
@@ -236,14 +241,14 @@ export function SettingsGeneralForm({ tenant }: SettingsGeneralFormProps) {
             </div>
           </div>
           {errors.primaryColor && (
-            <p className="text-sm text-red-500">{errors.primaryColor.message}</p>
+            <p className="text-sm text-red-400">{errors.primaryColor.message}</p>
           )}
         </div>
       </div>
 
       {/* Submit */}
       <div className="flex justify-end">
-        <Button type="submit" disabled={isLoading}>
+        <Button type="submit" disabled={isLoading} className="bg-emerald-600 hover:bg-emerald-700 text-white">
           {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Salvar Configuracoes
         </Button>

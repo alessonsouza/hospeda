@@ -1,18 +1,11 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useNavigate } from "@tanstack/react-router"
-import { format, differenceInDays } from "date-fns"
-import { ptBR } from "date-fns/locale"
-import { Calendar } from "@/components/ui/calendar"
-import { Button } from "@/components/ui/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
-import { CalendarIcon, Users, Minus, Plus } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { differenceInDays } from "date-fns"
 import type { DateRange } from "react-day-picker"
+import { DateRangePicker } from "@/components/ui/date-range-picker"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
+import { Users, Minus, Plus } from "lucide-react"
 
 interface BookingWidgetProps {
   propertyId: string
@@ -45,8 +38,39 @@ export function BookingWidget({
   const navigate = useNavigate()
   const [dateRange, setDateRange] = useState<DateRange | undefined>()
   const [guests, setGuests] = useState(2)
-  const [isCalendarOpen, setIsCalendarOpen] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [unavailableDates, setUnavailableDates] = useState<Date[]>([])
+  const [loadingDates, setLoadingDates] = useState(true)
 
+  // Buscar datas indisponíveis (reservas confirmadas, pendentes e bloqueios)
+  useEffect(() => {
+    const fetchUnavailableDates = async () => {
+      try {
+        setLoadingDates(true)
+        const response = await fetch(`/api/properties/${propertyId}/availability?months=6`)
+        if (response.ok) {
+          const data = await response.json()
+          const dates = data.unavailableDates.map((d: { date: string }) => new Date(d.date))
+          setUnavailableDates(dates)
+        }
+      } catch (error) {
+        console.error("Erro ao buscar disponibilidade:", error)
+      } finally {
+        setLoadingDates(false)
+      }
+    }
+
+    fetchUnavailableDates()
+  }, [propertyId])
+
+  const handleDateChange = (range: DateRange | undefined) => {
+    setDateRange(range)
+    
+    // Só fecha o popover quando ambas as datas estiverem selecionadas
+    if (range?.from && range?.to) {
+      setOpen(false)
+    }
+  }
   const nights =
     dateRange?.from && dateRange?.to
       ? differenceInDays(dateRange.to, dateRange.from)
@@ -68,7 +92,7 @@ export function BookingWidget({
         propertyId,
         checkIn: dateRange.from.toISOString(),
         checkOut: dateRange.to.toISOString(),
-        guests: guests.toString(),
+        guests,
       },
     })
   }
@@ -84,48 +108,15 @@ export function BookingWidget({
 
       <CardContent className="space-y-4">
         {/* Seletor de datas */}
-        <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              className={cn(
-                "w-full justify-start text-left font-normal",
-                !dateRange && "text-muted-foreground"
-              )}
-            >
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {dateRange?.from ? (
-                dateRange.to ? (
-                  <>
-                    {format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })} -{" "}
-                    {format(dateRange.to, "dd/MM/yyyy", { locale: ptBR })}
-                  </>
-                ) : (
-                  format(dateRange.from, "dd/MM/yyyy", { locale: ptBR })
-                )
-              ) : (
-                "Selecione as datas"
-              )}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              initialFocus
-              mode="range"
-              defaultMonth={dateRange?.from}
-              selected={dateRange}
-              onSelect={(range) => {
-                setDateRange(range)
-                if (range?.from && range?.to) {
-                  setIsCalendarOpen(false)
-                }
-              }}
-              numberOfMonths={2}
-              disabled={(date) => date < new Date()}
-              locale={ptBR}
-            />
-          </PopoverContent>
-        </Popover>
+        <DateRangePicker
+          value={dateRange}
+          onChange={handleDateChange}
+          placeholder={loadingDates ? "Carregando disponibilidade..." : "Selecione as datas"}
+          numberOfMonths={2}
+          minDate={new Date()}
+          disabledDates={unavailableDates}
+          primaryColor={primaryColor}
+        />
 
         {/* Seletor de hospedes */}
         <div className="flex items-center justify-between p-3 border rounded-md">

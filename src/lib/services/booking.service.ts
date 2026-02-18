@@ -1,23 +1,25 @@
-import { prisma } from "@/lib/prisma";
-import { checkDateRangeAvailable } from "./availability.service";
-import { calculatePrice, validateBookingRules } from "./pricing.service";
-import type { BookingFormData } from "@/lib/validations/booking";
-import { sendEmail } from "@/lib/email";
-import { getBookingConfirmationEmail } from "@/lib/emails/booking-confirmation";
-import { getBookingNotificationEmail } from "@/lib/emails/booking-notification";
-import { getBookingStatusEmail } from "@/lib/emails/booking-status";
+import { db, property, booking, propertyImage } from "@/db"
+import { eq, and } from "drizzle-orm"
+import { createId } from "@paralleldrive/cuid2"
+import { checkDateRangeAvailable } from "./availability.service"
+import { calculatePrice, validateBookingRules } from "./pricing.service"
+import type { BookingFormData } from "@/lib/validations/booking"
+import { sendEmail } from "@/lib/email"
+import { getBookingConfirmationEmail } from "@/lib/emails/booking-confirmation"
+import { getBookingNotificationEmail } from "@/lib/emails/booking-notification"
+import { getBookingStatusEmail } from "@/lib/emails/booking-status"
 
 export interface CreateBookingResult {
-  success: boolean;
+  success: boolean
   booking?: {
-    id: string;
-    checkIn: Date;
-    checkOut: Date;
-    total: number;
-    status: string;
-  };
-  error?: string;
-  errors?: string[];
+    id: string
+    checkIn: string
+    checkOut: string
+    total: number
+    status: string
+  }
+  error?: string
+  errors?: string[]
 }
 
 export async function createBooking(
@@ -25,23 +27,23 @@ export async function createBooking(
   data: BookingFormData
 ): Promise<CreateBookingResult> {
   // Buscar propriedade
-  const property = await prisma.property.findUnique({
-    where: { id: data.propertyId },
-    include: {
+  const propertyResult = await db.query.property.findFirst({
+    where: eq(property.id, data.propertyId),
+    with: {
       tenant: true,
     },
-  });
+  })
 
-  if (!property) {
-    return { success: false, error: "Propriedade não encontrada" };
+  if (!propertyResult) {
+    return { success: false, error: "Propriedade não encontrada" }
   }
 
-  if (property.tenantId !== tenantId) {
-    return { success: false, error: "Propriedade não pertence a este tenant" };
+  if (propertyResult.tenantId !== tenantId) {
+    return { success: false, error: "Propriedade não pertence a este tenant" }
   }
 
-  if (!property.isActive || !property.isPublished) {
-    return { success: false, error: "Propriedade não está disponível" };
+  if (!propertyResult.isActive || !propertyResult.isPublished) {
+    return { success: false, error: "Propriedade não está disponível" }
   }
 
   // Validar regras de reserva
@@ -50,10 +52,10 @@ export async function createBooking(
     data.checkIn,
     data.checkOut,
     data.guests
-  );
+  )
 
   if (!rulesValidation.valid) {
-    return { success: false, errors: rulesValidation.errors };
+    return { success: false, errors: rulesValidation.errors }
   }
 
   // Verificar disponibilidade
@@ -61,13 +63,13 @@ export async function createBooking(
     data.propertyId,
     data.checkIn,
     data.checkOut
-  );
+  )
 
   if (!availability.available) {
     return {
       success: false,
       error: "As datas selecionadas não estão disponíveis",
-    };
+    }
   }
 
   // Calcular preço
@@ -76,24 +78,27 @@ export async function createBooking(
     data.checkIn,
     data.checkOut,
     data.guests
-  );
+  )
 
   if (!pricing) {
-    return { success: false, error: "Erro ao calcular preço" };
+    return { success: false, error: "Erro ao calcular preço" }
   }
 
   // Criar reserva
   try {
-    const booking = await prisma.booking.create({
-      data: {
+    const now = new Date().toISOString()
+    const [newBooking] = await db
+      .insert(booking)
+      .values({
+        id: createId(),
         tenantId,
         propertyId: data.propertyId,
         guestName: data.guestName,
         guestEmail: data.guestEmail,
         guestPhone: data.guestPhone,
-        guestDocument: data.guestDocument,
-        checkIn: data.checkIn,
-        checkOut: data.checkOut,
+        guestDocument: data.guestDocument || null,
+        checkIn: data.checkIn.toISOString(),
+        checkOut: data.checkOut.toISOString(),
         nights: pricing.nights,
         guests: data.guests,
         nightlyRate: pricing.averageNightlyRate,
@@ -102,34 +107,36 @@ export async function createBooking(
         extraGuestFee: pricing.extraGuestFee,
         discount: pricing.discount,
         total: pricing.total,
-        notes: data.notes,
+        notes: data.notes || null,
         status: "pending",
         paymentStatus: "pending",
-      },
-    });
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning()
 
     // Send confirmation email to guest
     const guestEmail = getBookingConfirmationEmail({
       guestName: data.guestName,
-      propertyName: property.name,
+      propertyName: propertyResult.name,
       checkIn: data.checkIn,
       checkOut: data.checkOut,
       guests: data.guests,
       totalPrice: pricing.total,
-      bookingId: booking.id,
-      ownerPhone: property.tenant.ownerPhone || undefined,
-    });
+      bookingId: newBooking.id,
+      ownerPhone: propertyResult.tenant.ownerPhone || undefined,
+    })
     sendEmail({
       to: data.guestEmail,
       subject: guestEmail.subject,
       html: guestEmail.html,
-    }).catch((err) => console.error("Error sending guest email:", err));
+    }).catch((err) => console.error("Error sending guest email:", err))
 
     // Send notification email to owner
-    if (property.tenant.ownerEmail) {
+    if (propertyResult.tenant.ownerEmail) {
       const ownerEmail = getBookingNotificationEmail({
-        ownerName: property.tenant.ownerName || "Proprietario",
-        propertyName: property.name,
+        ownerName: propertyResult.tenant.ownerName || "Proprietario",
+        propertyName: propertyResult.name,
         guestName: data.guestName,
         guestEmail: data.guestEmail,
         guestPhone: data.guestPhone,
@@ -137,49 +144,43 @@ export async function createBooking(
         checkOut: data.checkOut,
         guests: data.guests,
         totalPrice: pricing.total,
-        bookingId: booking.id,
+        bookingId: newBooking.id,
         notes: data.notes || undefined,
-      });
+      })
       sendEmail({
-        to: property.tenant.ownerEmail,
+        to: propertyResult.tenant.ownerEmail,
         subject: ownerEmail.subject,
         html: ownerEmail.html,
-      }).catch((err) => console.error("Error sending owner email:", err));
+      }).catch((err) => console.error("Error sending owner email:", err))
     }
 
     return {
       success: true,
       booking: {
-        id: booking.id,
-        checkIn: booking.checkIn,
-        checkOut: booking.checkOut,
-        total: booking.total,
-        status: booking.status,
+        id: newBooking.id,
+        checkIn: newBooking.checkIn,
+        checkOut: newBooking.checkOut,
+        total: newBooking.total,
+        status: newBooking.status,
       },
-    };
+    }
   } catch (error) {
-    console.error("Erro ao criar reserva:", error);
-    return { success: false, error: "Erro ao criar reserva" };
+    console.error("Erro ao criar reserva:", error)
+    return { success: false, error: "Erro ao criar reserva" }
   }
 }
 
 export async function getBookingById(bookingId: string, tenantId: string) {
-  return prisma.booking.findFirst({
-    where: {
-      id: bookingId,
-      tenantId,
-    },
-    include: {
+  const result = await db.query.booking.findFirst({
+    where: and(eq(booking.id, bookingId), eq(booking.tenantId, tenantId)),
+    with: {
       property: {
-        include: {
-          images: {
-            where: { isCover: true },
-            take: 1,
-          },
+        with: {
+          propertyImages: true,
         },
       },
       tenant: {
-        select: {
+        columns: {
           name: true,
           ownerEmail: true,
           ownerPhone: true,
@@ -188,59 +189,70 @@ export async function getBookingById(bookingId: string, tenantId: string) {
         },
       },
     },
-  });
+  })
+
+  if (!result) return null
+
+  // Filter to get cover image only
+  const coverImages = result.property.propertyImages.filter((img) => img.isCover)
+
+  return {
+    ...result,
+    property: {
+      ...result.property,
+      images: coverImages.length > 0 ? coverImages : result.property.propertyImages.slice(0, 1),
+    },
+  }
 }
 
 export async function confirmBooking(
   bookingId: string,
   tenantId: string
 ): Promise<{ success: boolean; error?: string }> {
-  const booking = await prisma.booking.findFirst({
-    where: {
-      id: bookingId,
-      tenantId,
-    },
-    include: {
+  const bookingResult = await db.query.booking.findFirst({
+    where: and(eq(booking.id, bookingId), eq(booking.tenantId, tenantId)),
+    with: {
       property: true,
       tenant: true,
     },
-  });
+  })
 
-  if (!booking) {
-    return { success: false, error: "Reserva não encontrada" };
+  if (!bookingResult) {
+    return { success: false, error: "Reserva não encontrada" }
   }
 
-  if (booking.status !== "pending") {
-    return { success: false, error: "Reserva não pode ser confirmada" };
+  if (bookingResult.status !== "pending") {
+    return { success: false, error: "Reserva não pode ser confirmada" }
   }
 
-  await prisma.booking.update({
-    where: { id: bookingId },
-    data: {
+  await db
+    .update(booking)
+    .set({
       status: "confirmed",
       paymentStatus: "paid",
-      paidAt: new Date(),
-    },
-  });
+      paidAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    })
+    .where(eq(booking.id, bookingId))
 
   // Send status email to guest
   const statusEmail = getBookingStatusEmail({
-    guestName: booking.guestName,
-    propertyName: booking.property.name,
-    checkIn: booking.checkIn,
-    checkOut: booking.checkOut,
-    totalPrice: booking.total,
-    bookingId: booking.id,
+    guestName: bookingResult.guestName,
+    propertyName: bookingResult.property.name,
+    checkIn: new Date(bookingResult.checkIn),
+    checkOut: new Date(bookingResult.checkOut),
+    totalPrice: bookingResult.total,
+    bookingId: bookingResult.id,
     status: "confirmed",
-    ownerPhone: booking.tenant.ownerPhone || undefined,
-  });
+    ownerPhone: bookingResult.tenant.ownerPhone || undefined,
+  })
   sendEmail({
-    to: booking.guestEmail,
+    to: bookingResult.guestEmail,
     subject: statusEmail.subject,
     html: statusEmail.html,
-  }).catch((err) => console.error("Error sending status email:", err));
+  }).catch((err) => console.error("Error sending status email:", err))
 
-  return { success: true };
+  return { success: true }
 }
 
 export async function cancelBooking(
@@ -248,49 +260,47 @@ export async function cancelBooking(
   tenantId: string,
   reason?: string
 ): Promise<{ success: boolean; error?: string }> {
-  const booking = await prisma.booking.findFirst({
-    where: {
-      id: bookingId,
-      tenantId,
-    },
-    include: {
+  const bookingResult = await db.query.booking.findFirst({
+    where: and(eq(booking.id, bookingId), eq(booking.tenantId, tenantId)),
+    with: {
       property: true,
       tenant: true,
     },
-  });
+  })
 
-  if (!booking) {
-    return { success: false, error: "Reserva não encontrada" };
+  if (!bookingResult) {
+    return { success: false, error: "Reserva não encontrada" }
   }
 
-  if (!["pending", "confirmed"].includes(booking.status)) {
-    return { success: false, error: "Reserva não pode ser cancelada" };
+  if (!["pending", "confirmed"].includes(bookingResult.status)) {
+    return { success: false, error: "Reserva não pode ser cancelada" }
   }
 
-  await prisma.booking.update({
-    where: { id: bookingId },
-    data: {
+  await db
+    .update(booking)
+    .set({
       status: "cancelled",
-      cancelledAt: new Date(),
-      cancellationReason: reason,
-    },
-  });
+      cancelledAt: new Date().toISOString(),
+      cancellationReason: reason || null,
+      updatedAt: new Date().toISOString(),
+    })
+    .where(eq(booking.id, bookingId))
 
   // Send cancellation email to guest
   const statusEmail = getBookingStatusEmail({
-    guestName: booking.guestName,
-    propertyName: booking.property.name,
-    checkIn: booking.checkIn,
-    checkOut: booking.checkOut,
-    totalPrice: booking.total,
-    bookingId: booking.id,
+    guestName: bookingResult.guestName,
+    propertyName: bookingResult.property.name,
+    checkIn: new Date(bookingResult.checkIn),
+    checkOut: new Date(bookingResult.checkOut),
+    totalPrice: bookingResult.total,
+    bookingId: bookingResult.id,
     status: "cancelled",
-  });
+  })
   sendEmail({
-    to: booking.guestEmail,
+    to: bookingResult.guestEmail,
     subject: statusEmail.subject,
     html: statusEmail.html,
-  }).catch((err) => console.error("Error sending cancellation email:", err));
+  }).catch((err) => console.error("Error sending cancellation email:", err))
 
-  return { success: true };
+  return { success: true }
 }

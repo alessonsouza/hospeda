@@ -115,6 +115,324 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* === CABIN EARTHY PALETTE === */
+:root {
+  /* Browns - tons de madeira */
+  --cabin-brown-50: #faf8f5;
+  --cabin-brown-100: #f3efe8;
+  --cabin-brown-200: #e2d9cb;
+  --cabin-brown-300: #c4b49a;
+  --cabin-brown-400: #9d8567;
+  --cabin-brown-500: #7a6548;
+  --cabin-brown-600: #5d4d38;
+  --cabin-brown-700: #463a2a;
+  --cabin-brown-800: #332a1f;
+  --cabin-brown-900: #251e17;
+
+  /* Moss Greens - tons de floresta */
+  --cabin-moss-50: #f5f8f4;
+  --cabin-moss-100: #e8efe5;
+  --cabin-moss-200: #cddfc4;
+  --cabin-moss-300: #a3c493;
+  --cabin-moss-400: #759c62;
+  --cabin-moss-500: #5a7d4a;
+  --cabin-moss-600: #456338;
+  --cabin-moss-700: #364d2c;
+  --cabin-moss-800: #283920;
+  --cabin-moss-900: #1d2916;
+
+  /* Stone Grays - tons de pedra */
+  --cabin-stone-50: #fafaf9;
+  --cabin-stone-100: #f5f4f2;
+  --cabin-stone-200: #e8e6e3;
+  --cabin-stone-300: #d1cdc7;
+  --cabin-stone-400: #a9a49c;
+  --cabin-stone-500: #8a847c;
+  --cabin-stone-600: #6b665f;
+  --cabin-stone-700: #544f49;
+  --cabin-stone-800: #3d3935;
+  --cabin-stone-900: #2a2724;
+
+  /* Amber accent - tons de âmbar */
+  --cabin-amber-400: #e5a84d;
+  --cabin-amber-500: #c9893a;
+  --cabin-amber-600: #a66d2e;
+}
+
+/* Tailwind v4 theme extension for cabin colors */
+@theme inline {
+  /* Cabin Browns */
+  --color-cabin-brown-50: var(--cabin-brown-50);
+  --color-cabin-brown-100: var(--cabin-brown-100);
+  --color-cabin-brown-200: var(--cabin-brown-200);
+  --color-cabin-brown-300: var(--cabin-brown-300);
+  --color-cabin-brown-400: var(--cabin-brown-400);
+  --color-cabin-brown-500: var(--cabin-brown-500);
+  --color-cabin-brown-600: var(--cabin-brown-600);
+  --color-cabin-brown-700: var(--cabin-brown-700);
+  --color-cabin-brown-800: var(--cabin-brown-800);
+  --color-cabin-brown-900: var(--cabin-brown-900);
+
+  /* Cabin Moss */
+  --color-cabin-moss-50: var(--cabin-moss-50);
+  --color-cabin-moss-100: var(--cabin-moss-100);
+  --color-cabin-moss-200: var(--cabin-moss-200);
+  --color-cabin-moss-300: var(--cabin-moss-300);
+  --color-cabin-moss-400: var(--cabin-moss-400);
+  --color-cabin-moss-500: var(--cabin-moss-500);
+  --color-cabin-moss-600: var(--cabin-moss-600);
+  --color-cabin-moss-700: var(--cabin-moss-700);
+  --color-cabin-moss-800: var(--cabin-moss-800);
+  --color-cabin-moss-900: var(--cabin-moss-900);
+
+  /* Cabin Stone */
+  --color-cabin-stone-50: var(--cabin-stone-50);
+  --color-cabin-stone-100: var(--cabin-stone-100);
+  --color-cabin-stone-200: var(--cabin-stone-200);
+  --color-cabin-stone-300: var(--cabin-stone-300);
+  --color-cabin-stone-400: var(--cabin-stone-400);
+  --color-cabin-stone-500: var(--cabin-stone-500);
+  --color-cabin-stone-600: var(--cabin-stone-600);
+  --color-cabin-stone-700: var(--cabin-stone-700);
+  --color-cabin-stone-800: var(--cabin-stone-800);
+  --color-cabin-stone-900: var(--cabin-stone-900);
+
+  /* Cabin Amber */
+  --color-cabin-amber-400: var(--cabin-amber-400);
+  --color-cabin-amber-500: var(--cabin-amber-500);
+  --color-cabin-amber-600: var(--cabin-amber-600);
+}
+
+/* === CABIN ANIMATIONS === */
+@keyframes cabin-fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cabin-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cabin-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cabin-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cabin-bounce-subtle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* Animation utility classes */
+.cabin-animate-fade-in-up {
+  animation: cabin-fade-in-up 0.6s ease-out forwards;
+}
+
+.cabin-animate-fade-in {
+  animation: cabin-fade-in 0.5s ease-out forwards;
+}
+
+.cabin-animate-scale-in {
+  animation: cabin-scale-in 0.4s ease-out forwards;
+}
+
+.cabin-animate-slide-up {
+  animation: cabin-slide-up 0.5s ease-out forwards;
+}
+
+.cabin-animate-bounce {
+  animation: cabin-bounce-subtle 2s ease-in-out infinite;
+}
+
+/* Stagger delays for grid items */
+.cabin-stagger-1 { animation-delay: 0.1s; }
+.cabin-stagger-2 { animation-delay: 0.2s; }
+.cabin-stagger-3 { animation-delay: 0.3s; }
+.cabin-stagger-4 { animation-delay: 0.4s; }
+.cabin-stagger-5 { animation-delay: 0.5s; }
+.cabin-stagger-6 { animation-delay: 0.6s; }
+
+/* Typography for cabin theme */
+.cabin-heading-xl {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--cabin-brown-800);
+}
+
+.cabin-heading-lg {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.875rem, 4vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cabin-heading-md {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--cabin-brown-700);
+}
+
+.cabin-body {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--cabin-stone-600);
+}
+
+.cabin-body-sm {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--cabin-stone-500);
+}
+
+/* === GLASSMORPHISM UTILITIES (visionOS inspired) === */
+
+/* Glass page background - dark forest gradient */
+.glass-page-bg {
+  background: linear-gradient(135deg,
+    var(--cabin-stone-900) 0%,
+    var(--cabin-moss-700) 35%,
+    var(--cabin-brown-800) 70%,
+    var(--cabin-stone-900) 100%
+  );
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* Glass variations */
+.glass-light {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glass-medium {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Glass card with hover effect */
+.glass-card {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1.5rem;
+  transition: all 0.3s ease;
+}
+
+.glass-card:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-4px);
+}
+
+/* Glass header */
+.glass-header {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Glass input/button */
+.glass-input {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s ease;
+}
+
+.glass-input:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.glass-input:focus {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+  outline: none;
+}
+
+/* Glass text colors */
+.glass-text-primary {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.glass-text-secondary {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.glass-text-muted {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* Glass divider */
+.glass-divider {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.15),
+    transparent
+  );
+  height: 1px;
+}
+
+/* Glass icon background */
+.glass-icon-bg {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 0.75rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

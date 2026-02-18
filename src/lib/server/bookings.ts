@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start"
-import { prisma } from "@/lib/prisma"
+import { db, booking, property } from "@/db"
+import { eq, and, gte, lte, desc, sql } from "drizzle-orm"
 import { createBooking } from "@/lib/services/booking.service"
 import { bookingFormSchema } from "@/lib/validations/booking"
 import { z } from "zod"
@@ -7,40 +8,33 @@ import { z } from "zod"
 export const getBookings = createServerFn({ method: "GET" })
   .inputValidator((data: { tenantId: string; status?: string; startDate?: string; endDate?: string }) => data)
   .handler(async ({ data }) => {
-    const where: Record<string, unknown> = {
-      property: {
-        tenantId: data.tenantId,
-      },
-    }
+    // Build conditions array
+    const conditions = [eq(property.tenantId, data.tenantId)]
 
     if (data.status && data.status !== "all") {
-      where.status = data.status
+      conditions.push(eq(booking.status, data.status))
     }
 
     if (data.startDate) {
-      where.checkIn = {
-        gte: new Date(data.startDate),
-      }
+      conditions.push(gte(booking.checkIn, data.startDate))
     }
 
     if (data.endDate) {
-      where.checkOut = {
-        lte: new Date(data.endDate),
-      }
+      conditions.push(lte(booking.checkOut, data.endDate))
     }
 
-    const bookings = await prisma.booking.findMany({
-      where,
-      include: {
+    const bookings = await db.query.booking.findMany({
+      where: and(...conditions),
+      with: {
         property: {
-          select: {
+          columns: {
             id: true,
             name: true,
             slug: true,
           },
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: desc(booking.createdAt),
     })
 
     return bookings
@@ -49,18 +43,18 @@ export const getBookings = createServerFn({ method: "GET" })
 export const getBookingById = createServerFn({ method: "GET" })
   .inputValidator((data: { bookingId: string }) => data)
   .handler(async ({ data }) => {
-    const booking = await prisma.booking.findUnique({
-      where: { id: data.bookingId },
-      include: {
+    const result = await db.query.booking.findFirst({
+      where: eq(booking.id, data.bookingId),
+      with: {
         property: {
-          include: {
+          with: {
             tenant: true,
           },
         },
       },
     })
 
-    return booking
+    return result ?? null
   })
 
 const createBookingSchema = z.object({
@@ -96,7 +90,7 @@ export const createBookingFn = createServerFn({ method: "POST" })
     if (!parsed.success) {
       return {
         success: false,
-        error: "Dados inválidos",
+        error: "Dados invalidos",
         errors: parsed.error.flatten().fieldErrors,
       }
     }
@@ -108,12 +102,16 @@ export const createBookingFn = createServerFn({ method: "POST" })
 export const updateBookingStatus = createServerFn({ method: "POST" })
   .inputValidator((data: { bookingId: string; status: string }) => data)
   .handler(async ({ data }) => {
-    const booking = await prisma.booking.update({
-      where: { id: data.bookingId },
-      data: { status: data.status },
-    })
+    const [updatedBooking] = await db
+      .update(booking)
+      .set({
+        status: data.status,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(booking.id, data.bookingId))
+      .returning()
 
-    return booking
+    return updatedBooking
   })
 
 export const getBookingStats = createServerFn({ method: "GET" })
@@ -121,40 +119,49 @@ export const getBookingStats = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
+    const todayStr = today.toISOString()
 
-    const [pending, confirmed, upcoming, revenue] = await Promise.all([
-      prisma.booking.count({
-        where: {
-          property: { tenantId: data.tenantId },
-          status: "pending",
-        },
-      }),
-      prisma.booking.count({
-        where: {
-          property: { tenantId: data.tenantId },
-          status: "confirmed",
-        },
-      }),
-      prisma.booking.count({
-        where: {
-          property: { tenantId: data.tenantId },
-          status: "confirmed",
-          checkIn: { gte: today },
-        },
-      }),
-      prisma.booking.aggregate({
-        where: {
-          property: { tenantId: data.tenantId },
-          status: "confirmed",
-        },
-        _sum: { totalPrice: true },
-      }),
+    // Get counts using separate queries
+    const [pendingResult, confirmedResult, upcomingResult, revenueResult] = await Promise.all([
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(booking)
+        .innerJoin(property, eq(booking.propertyId, property.id))
+        .where(and(
+          eq(property.tenantId, data.tenantId),
+          eq(booking.status, "pending")
+        )),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(booking)
+        .innerJoin(property, eq(booking.propertyId, property.id))
+        .where(and(
+          eq(property.tenantId, data.tenantId),
+          eq(booking.status, "confirmed")
+        )),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(booking)
+        .innerJoin(property, eq(booking.propertyId, property.id))
+        .where(and(
+          eq(property.tenantId, data.tenantId),
+          eq(booking.status, "confirmed"),
+          gte(booking.checkIn, todayStr)
+        )),
+      db
+        .select({ sum: sql<number>`coalesce(sum(${booking.total}), 0)::int` })
+        .from(booking)
+        .innerJoin(property, eq(booking.propertyId, property.id))
+        .where(and(
+          eq(property.tenantId, data.tenantId),
+          eq(booking.status, "confirmed")
+        )),
     ])
 
     return {
-      pending,
-      confirmed,
-      upcoming,
-      revenue: revenue._sum.totalPrice || 0,
+      pending: pendingResult[0]?.count ?? 0,
+      confirmed: confirmedResult[0]?.count ?? 0,
+      upcoming: upcomingResult[0]?.count ?? 0,
+      revenue: revenueResult[0]?.sum ?? 0,
     }
   })

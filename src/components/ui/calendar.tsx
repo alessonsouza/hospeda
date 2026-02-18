@@ -124,7 +124,7 @@ function Calendar({
           defaultClassNames.outside
         ),
         disabled: cn(
-          "text-muted-foreground opacity-50",
+          "text-muted-foreground opacity-50 line-through decoration-muted-foreground/70",
           defaultClassNames.disabled
         ),
         hidden: cn("invisible", defaultClassNames.hidden),

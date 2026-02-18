@@ -37,26 +37,25 @@ function LoginPage() {
   const { tenant } = Route.useLoaderData()
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div className="min-h-screen flex items-center justify-center glass-page-bg px-4">
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-lg shadow-lg p-8">
+        <div className="bg-white/10 backdrop-blur-xl rounded-2xl border border-white/15 p-8">
           <div className="text-center mb-8">
             <h1
-              className="text-2xl font-bold"
-              style={{ color: tenant?.primaryColor || "#059669" }}
+              className="text-2xl font-bold text-white"
             >
               {tenant?.name || "Hospeda"}
             </h1>
-            <p className="text-gray-500 mt-2">Entre na sua conta</p>
+            <p className="text-white/60 mt-2">Entre na sua conta</p>
           </div>
 
-          <LoginForm />
+          <LoginForm primaryColor={tenant?.primaryColor} />
 
           <div className="mt-6 text-center text-sm">
-            <span className="text-gray-500">Nao tem uma conta? </span>
+            <span className="text-white/60">Nao tem uma conta? </span>
             <Link
               to="/register"
-              className="text-emerald-600 hover:text-emerald-700 font-medium"
+              className="text-emerald-400 hover:text-emerald-300 font-medium"
             >
               Cadastre-se
             </Link>
@@ -65,7 +64,7 @@ function LoginPage() {
           <div className="mt-4 text-center">
             <Link
               to="/"
-              className="text-sm text-gray-500 hover:text-gray-700"
+              className="text-sm text-white/50 hover:text-white/70"
             >
               Voltar para o site
             </Link>

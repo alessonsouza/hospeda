@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
-import { prisma } from "@/lib/prisma"
+import { db, property, booking, blockedDate } from "@/db"
+import { eq, inArray } from "drizzle-orm"
 import { resolveTenantOrFallback } from "@/lib/tenant"
 import { BookingCalendar } from "@/components/admin/BookingCalendar"
 
@@ -8,48 +9,42 @@ const getCalendarData = createServerFn({ method: "GET" }).handler(
   async ({ request }) => {
     const tenant = await resolveTenantOrFallback(request)
 
-    const properties = await prisma.property.findMany({
-      where: { tenantId: tenant.id },
-      select: {
+    const properties = await db.query.property.findMany({
+      where: eq(property.tenantId, tenant.id),
+      columns: {
         id: true,
         name: true,
       },
     })
 
-    const bookings = await prisma.booking.findMany({
-      where: {
-        property: {
-          tenantId: tenant.id,
-        },
-        status: {
-          in: ["pending", "confirmed"],
-        },
-      },
-      include: {
-        property: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
-    })
+    const propertyIds = properties.map(p => p.id)
 
-    const blockedDates = await prisma.blockedDate.findMany({
-      where: {
-        property: {
-          tenantId: tenant.id,
-        },
-      },
-      include: {
-        property: {
-          select: {
-            id: true,
-            name: true,
+    const bookings = propertyIds.length > 0
+      ? await db.query.booking.findMany({
+          where: inArray(booking.status, ["pending", "confirmed"]),
+          with: {
+            property: {
+              columns: {
+                id: true,
+                name: true,
+              },
+            },
           },
-        },
-      },
-    })
+        }).then(results => results.filter(b => propertyIds.includes(b.propertyId)))
+      : []
+
+    const blockedDates = propertyIds.length > 0
+      ? await db.query.blockedDate.findMany({
+          with: {
+            property: {
+              columns: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        }).then(results => results.filter(bd => propertyIds.includes(bd.propertyId)))
+      : []
 
     return {
       properties,

@@ -1,11 +1,16 @@
+import { useState, useEffect } from "react"
 import { Link } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
-import { prisma } from "@/lib/prisma"
+import { db, tenant, property, propertyImage } from "@/db"
+import { eq, and, asc } from "drizzle-orm"
+import { HeroCarousel } from "./HeroCarousel"
 import { PropertyGallery } from "./PropertyGallery"
 import { PropertyInfo } from "./PropertyInfo"
 import { AmenitiesList } from "./AmenitiesList"
 import { BookingWidget } from "./BookingWidget"
-import { MapPin, Phone, Mail } from "lucide-react"
+import { ExtraServices } from "./ExtraServices"
+import { MapPin, Phone, Mail, Menu, X } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 interface TenantHomePageProps {
   tenantSlug: string
@@ -14,106 +19,132 @@ interface TenantHomePageProps {
 export const getTenantPageData = createServerFn({ method: "GET" })
   .inputValidator((data: { slug: string }) => data)
   .handler(async ({ data }) => {
-    const tenant = await prisma.tenant.findUnique({
-      where: { slug: data.slug },
+    const tenantResult = await db.query.tenant.findFirst({
+      where: eq(tenant.slug, data.slug),
     })
 
-    if (!tenant) {
+    if (!tenantResult) {
       return null
     }
 
-    const property = await prisma.property.findFirst({
-      where: {
-        tenantId: tenant.id,
-        isPublished: true,
-        isActive: true,
-      },
-      include: {
-        images: {
-          orderBy: { order: "asc" },
+    const propertyResult = await db.query.property.findFirst({
+      where: and(
+        eq(property.tenantId, tenantResult.id),
+        eq(property.isPublished, true),
+        eq(property.isActive, true)
+      ),
+      with: {
+        propertyImages: {
+          orderBy: asc(propertyImage.order),
         },
-        amenities: {
-          include: {
+        propertyAmenities: {
+          with: {
             amenity: true,
+          },
+        },
+        propertyExtraServices: {
+          with: {
+            extraService: true,
           },
         },
       },
     })
 
-    if (!property) {
+    if (!propertyResult) {
       return {
         tenant: {
-          id: tenant.id,
-          name: tenant.name,
-          slug: tenant.slug,
-          logo: tenant.logo,
-          primaryColor: tenant.primaryColor,
-          ownerName: tenant.ownerName,
-          ownerEmail: tenant.ownerEmail,
-          ownerPhone: tenant.ownerPhone,
+          id: tenantResult.id,
+          name: tenantResult.name,
+          slug: tenantResult.slug,
+          logo: tenantResult.logo,
+          primaryColor: tenantResult.primaryColor,
+          ownerName: tenantResult.ownerName,
+          ownerEmail: tenantResult.ownerEmail,
+          ownerPhone: tenantResult.ownerPhone,
         },
         property: null,
+        extraServices: [],
       }
     }
 
+    // Get active extra services for this property from the linking table
+    const extraServices = propertyResult.propertyExtraServices
+      .filter(pes => pes.extraService.isActive)
+      .map(pes => pes.extraService)
+      .sort((a, b) => a.order - b.order)
+
     return {
       tenant: {
-        id: tenant.id,
-        name: tenant.name,
-        slug: tenant.slug,
-        logo: tenant.logo,
-        primaryColor: tenant.primaryColor,
-        ownerName: tenant.ownerName,
-        ownerEmail: tenant.ownerEmail,
-        ownerPhone: tenant.ownerPhone,
+        id: tenantResult.id,
+        name: tenantResult.name,
+        slug: tenantResult.slug,
+        logo: tenantResult.logo,
+        primaryColor: tenantResult.primaryColor,
+        ownerName: tenantResult.ownerName,
+        ownerEmail: tenantResult.ownerEmail,
+        ownerPhone: tenantResult.ownerPhone,
       },
       property: {
-        id: property.id,
-        name: property.name,
-        description: property.description,
-        address: property.address,
-        city: property.city,
-        state: property.state,
-        zipCode: property.zipCode,
-        latitude: property.latitude,
-        longitude: property.longitude,
-        maxGuests: property.maxGuests,
-        bedrooms: property.bedrooms,
-        beds: property.beds,
-        bathrooms: property.bathrooms,
-        basePrice: property.basePrice,
-        cleaningFee: property.cleaningFee,
-        extraGuestFee: property.extraGuestFee,
-        minGuestsForFee: property.minGuestsForFee,
-        minNights: property.minNights,
-        checkInTime: property.checkInTime,
-        checkOutTime: property.checkOutTime,
-        advanceNotice: property.advanceNotice,
-        images: property.images.map((img) => ({
+        id: propertyResult.id,
+        name: propertyResult.name,
+        description: propertyResult.description,
+        address: propertyResult.address,
+        city: propertyResult.city,
+        state: propertyResult.state,
+        zipCode: propertyResult.zipCode,
+        latitude: propertyResult.latitude,
+        longitude: propertyResult.longitude,
+        maxGuests: propertyResult.maxGuests,
+        bedrooms: propertyResult.bedrooms,
+        beds: propertyResult.beds,
+        bathrooms: propertyResult.bathrooms,
+        basePrice: propertyResult.basePrice,
+        cleaningFee: propertyResult.cleaningFee,
+        extraGuestFee: propertyResult.extraGuestFee,
+        minGuestsForFee: propertyResult.minGuestsForFee,
+        minNights: propertyResult.minNights,
+        checkInTime: propertyResult.checkInTime,
+        checkOutTime: propertyResult.checkOutTime,
+        advanceNotice: propertyResult.advanceNotice,
+        images: propertyResult.propertyImages.map((img) => ({
           id: img.id,
           url: img.url,
           alt: img.alt,
           isCover: img.isCover,
         })),
-        amenities: property.amenities.map((pa) => ({
+        amenities: propertyResult.propertyAmenities.map((pa) => ({
           id: pa.amenity.id,
           name: pa.amenity.name,
           icon: pa.amenity.icon,
           category: pa.amenity.category,
         })),
       },
+      extraServices: extraServices.map((s) => ({
+        id: s.id,
+        name: s.name,
+        description: s.description,
+        price: s.price,
+        priceType: s.priceType,
+        icon: s.icon,
+        image: s.image,
+        category: s.category,
+      })),
     }
   })
 
 type TenantData = Awaited<ReturnType<typeof getTenantPageData>>
 
 export function TenantHomePage({ data }: { data: NonNullable<TenantData> }) {
-  const { tenant, property } = data
+  const { tenant, property, extraServices } = data
+
+  const scrollToBooking = () => {
+    document.getElementById("reservar")?.scrollIntoView({ behavior: "smooth" })
+  }
 
   if (!property) {
     return (
       <div className="min-h-screen flex flex-col">
-        <TenantHeader tenant={tenant} />
+        <TenantHeader tenant={tenant} isTransparent={false} />
         <main className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
@@ -134,18 +165,42 @@ export function TenantHomePage({ data }: { data: NonNullable<TenantData> }) {
       className="min-h-screen flex flex-col"
       style={{ "--primary-color": tenant.primaryColor } as React.CSSProperties}
     >
-      <TenantHeader tenant={tenant} />
+      {/* Navbar transparente sobre o carrossel */}
+      <TenantHeader tenant={tenant} isTransparent={true} />
+
+      {/* Hero Carousel - Fullscreen */}
+      <HeroCarousel
+        images={property.images}
+        title={property.name}
+        subtitle={property.description.split("\n")[0].substring(0, 100) + "..."}
+        location={`${property.city}, ${property.state}`}
+        primaryColor={tenant.primaryColor}
+        onReserveClick={scrollToBooking}
+      />
 
       <main className="flex-1 bg-gray-50">
-        {/* Hero com galeria */}
-        <section className="bg-white">
-          <div className="container mx-auto px-4 py-6">
+        {/* Galeria de fotos grid */}
+        <section className="bg-white py-12">
+          <div className="container mx-auto px-4">
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">
+              Galeria de Fotos
+            </h2>
             <PropertyGallery
               images={property.images}
               propertyName={property.name}
             />
           </div>
         </section>
+
+        {/* Servicos Extras */}
+        {extraServices && extraServices.length > 0 && (
+          <div id="experiencias">
+            <ExtraServices
+              services={extraServices}
+              primaryColor={tenant.primaryColor}
+            />
+          </div>
+        )}
 
         {/* Conteudo principal */}
         <section className="py-8">
@@ -290,50 +345,173 @@ interface TenantType {
   ownerPhone: string | null
 }
 
-function TenantHeader({ tenant }: { tenant: TenantType }) {
+function TenantHeader({
+  tenant,
+  isTransparent,
+}: {
+  tenant: TenantType
+  isTransparent: boolean
+}) {
+  const [isScrolled, setIsScrolled] = useState(false)
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+
+  useEffect(() => {
+    if (!isTransparent) return
+
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 100)
+    }
+
+    window.addEventListener("scroll", handleScroll)
+    return () => window.removeEventListener("scroll", handleScroll)
+  }, [isTransparent])
+
+  const showSolidBg = !isTransparent || isScrolled
+
   return (
-    <header className="border-b bg-white sticky top-0 z-50">
+    <header
+      className={cn(
+        "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
+        showSolidBg
+          ? "bg-white/95 backdrop-blur-sm border-b shadow-sm"
+          : "bg-transparent"
+      )}
+    >
       <div className="container mx-auto px-4 py-4 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-3">
           {tenant.logo ? (
-            <img src={tenant.logo} alt={tenant.name} className="h-10" />
+            <img
+              src={tenant.logo}
+              alt={tenant.name}
+              className={cn("h-10 transition-all", !showSolidBg && "brightness-0 invert")}
+            />
           ) : (
             <span
-              className="text-xl font-bold"
-              style={{ color: tenant.primaryColor }}
+              className={cn(
+                "text-xl font-bold transition-colors",
+                showSolidBg ? "" : "text-white"
+              )}
+              style={{ color: showSolidBg ? tenant.primaryColor : undefined }}
             >
               {tenant.name}
             </span>
           )}
         </Link>
-        <nav className="flex items-center gap-6">
-          <Link
-            to="/"
-            className="text-sm font-medium text-gray-600 hover:text-gray-900"
+
+        {/* Desktop Navigation */}
+        <nav className="hidden md:flex items-center gap-6">
+          <a
+            href="#"
+            className={cn(
+              "text-sm font-medium transition-colors",
+              showSolidBg
+                ? "text-gray-600 hover:text-gray-900"
+                : "text-white/90 hover:text-white"
+            )}
           >
             Inicio
-          </Link>
+          </a>
+          <a
+            href="#experiencias"
+            className={cn(
+              "text-sm font-medium transition-colors",
+              showSolidBg
+                ? "text-gray-600 hover:text-gray-900"
+                : "text-white/90 hover:text-white"
+            )}
+          >
+            Experiencias
+          </a>
           <a
             href="#comodidades"
-            className="text-sm font-medium text-gray-600 hover:text-gray-900"
+            className={cn(
+              "text-sm font-medium transition-colors",
+              showSolidBg
+                ? "text-gray-600 hover:text-gray-900"
+                : "text-white/90 hover:text-white"
+            )}
           >
             Comodidades
           </a>
           <a
             href="#localizacao"
-            className="text-sm font-medium text-gray-600 hover:text-gray-900"
+            className={cn(
+              "text-sm font-medium transition-colors",
+              showSolidBg
+                ? "text-gray-600 hover:text-gray-900"
+                : "text-white/90 hover:text-white"
+            )}
           >
             Localizacao
           </a>
           <a
             href="#reservar"
-            className="rounded-md px-4 py-2 text-sm font-medium text-white transition-colors"
+            className="rounded-full px-6 py-2 text-sm font-medium text-white transition-all hover:scale-105"
             style={{ backgroundColor: tenant.primaryColor }}
           >
             Reservar
           </a>
         </nav>
+
+        {/* Mobile Menu Button */}
+        <button
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          className={cn(
+            "md:hidden p-2 rounded-lg transition-colors",
+            showSolidBg ? "text-gray-900" : "text-white"
+          )}
+        >
+          {isMobileMenuOpen ? (
+            <X className="h-6 w-6" />
+          ) : (
+            <Menu className="h-6 w-6" />
+          )}
+        </button>
       </div>
+
+      {/* Mobile Menu */}
+      {isMobileMenuOpen && (
+        <div className="md:hidden bg-white border-t shadow-lg">
+          <nav className="container mx-auto px-4 py-4 flex flex-col gap-4">
+            <a
+              href="#"
+              className="text-gray-600 hover:text-gray-900 font-medium"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              Inicio
+            </a>
+            <a
+              href="#experiencias"
+              className="text-gray-600 hover:text-gray-900 font-medium"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              Experiencias
+            </a>
+            <a
+              href="#comodidades"
+              className="text-gray-600 hover:text-gray-900 font-medium"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              Comodidades
+            </a>
+            <a
+              href="#localizacao"
+              className="text-gray-600 hover:text-gray-900 font-medium"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              Localizacao
+            </a>
+            <a
+              href="#reservar"
+              className="rounded-full px-6 py-3 text-center font-medium text-white"
+              style={{ backgroundColor: tenant.primaryColor }}
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              Reservar
+            </a>
+          </nav>
+        </div>
+      )}
     </header>
   )
 }

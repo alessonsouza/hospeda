@@ -1,48 +1,61 @@
 import { createServerFn } from "@tanstack/react-start"
-import { prisma } from "@/lib/prisma"
+import { db, property, propertyImage, propertyAmenity, amenity, seasonPrice, blockedDate } from "@/db"
+import { eq, and, desc, asc } from "drizzle-orm"
 import { z } from "zod"
+import { createId } from "@paralleldrive/cuid2"
 
 export const getProperties = createServerFn({ method: "GET" })
   .inputValidator((data: { tenantId: string }) => data)
   .handler(async ({ data }) => {
-    const properties = await prisma.property.findMany({
-      where: { tenantId: data.tenantId },
-      include: {
-        images: {
-          take: 1,
-          orderBy: { order: "asc" },
+    const properties = await db.query.property.findMany({
+      where: eq(property.tenantId, data.tenantId),
+      with: {
+        propertyImages: {
+          limit: 1,
+          orderBy: asc(propertyImage.order),
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: desc(property.createdAt),
     })
 
-    return properties
+    // Map propertyImages to images for backwards compatibility
+    return properties.map(p => ({
+      ...p,
+      images: p.propertyImages,
+    }))
   })
 
 export const getPropertyById = createServerFn({ method: "GET" })
   .inputValidator((data: { propertyId: string }) => data)
   .handler(async ({ data }) => {
-    const property = await prisma.property.findUnique({
-      where: { id: data.propertyId },
-      include: {
-        images: {
-          orderBy: { order: "asc" },
+    const result = await db.query.property.findFirst({
+      where: eq(property.id, data.propertyId),
+      with: {
+        propertyImages: {
+          orderBy: asc(propertyImage.order),
         },
-        amenities: {
-          include: {
+        propertyAmenities: {
+          with: {
             amenity: true,
           },
         },
         seasonPrices: {
-          orderBy: { startDate: "asc" },
+          orderBy: asc(seasonPrice.startDate),
         },
         blockedDates: {
-          orderBy: { startDate: "asc" },
+          orderBy: asc(blockedDate.startDate),
         },
       },
     })
 
-    return property
+    if (!result) return null
+
+    // Map for backwards compatibility
+    return {
+      ...result,
+      images: result.propertyImages,
+      amenities: result.propertyAmenities,
+    }
   })
 
 const createPropertySchema = z.object({
@@ -63,19 +76,23 @@ const createPropertySchema = z.object({
 export const createProperty = createServerFn({ method: "POST" })
   .inputValidator((data: z.infer<typeof createPropertySchema>) => createPropertySchema.parse(data))
   .handler(async ({ data }) => {
-    const existingProperty = await prisma.property.findFirst({
-      where: {
-        tenantId: data.tenantId,
-        slug: data.slug,
-      },
+    const existingProperty = await db.query.property.findFirst({
+      where: and(
+        eq(property.tenantId, data.tenantId),
+        eq(property.slug, data.slug)
+      ),
     })
 
     if (existingProperty) {
       return { error: "Uma propriedade com este slug já existe" }
     }
 
-    const property = await prisma.property.create({
-      data: {
+    const now = new Date().toISOString()
+
+    const [newProperty] = await db
+      .insert(property)
+      .values({
+        id: createId(),
         tenantId: data.tenantId,
         name: data.name,
         slug: data.slug,
@@ -97,10 +114,12 @@ export const createProperty = createServerFn({ method: "POST" })
         checkInTime: "14:00",
         checkOutTime: "11:00",
         isPublished: false,
-      },
-    })
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning()
 
-    return { property }
+    return { property: newProperty }
   })
 
 const updatePropertySchema = z.object({
@@ -136,20 +155,22 @@ export const updateProperty = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { propertyId, ...updateData } = data
 
-    const property = await prisma.property.update({
-      where: { id: propertyId },
-      data: updateData,
-    })
+    const [updatedProperty] = await db
+      .update(property)
+      .set({
+        ...updateData,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(property.id, propertyId))
+      .returning()
 
-    return { property }
+    return { property: updatedProperty }
   })
 
 export const deleteProperty = createServerFn({ method: "POST" })
   .inputValidator((data: { propertyId: string }) => data)
   .handler(async ({ data }) => {
-    await prisma.property.delete({
-      where: { id: data.propertyId },
-    })
+    await db.delete(property).where(eq(property.id, data.propertyId))
 
     return { success: true }
   })
@@ -157,18 +178,22 @@ export const deleteProperty = createServerFn({ method: "POST" })
 export const togglePropertyPublish = createServerFn({ method: "POST" })
   .inputValidator((data: { propertyId: string; isPublished: boolean }) => data)
   .handler(async ({ data }) => {
-    const property = await prisma.property.update({
-      where: { id: data.propertyId },
-      data: { isPublished: data.isPublished },
-    })
+    const [updatedProperty] = await db
+      .update(property)
+      .set({
+        isPublished: data.isPublished,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(property.id, data.propertyId))
+      .returning()
 
-    return { property }
+    return { property: updatedProperty }
   })
 
 export const getAmenities = createServerFn({ method: "GET" })
   .handler(async () => {
-    const amenities = await prisma.amenity.findMany({
-      orderBy: { category: "asc" },
+    const amenities = await db.query.amenity.findMany({
+      orderBy: asc(amenity.category),
     })
 
     return amenities
@@ -177,16 +202,18 @@ export const getAmenities = createServerFn({ method: "GET" })
 export const updatePropertyAmenities = createServerFn({ method: "POST" })
   .inputValidator((data: { propertyId: string; amenityIds: string[] }) => data)
   .handler(async ({ data }) => {
-    await prisma.propertyAmenity.deleteMany({
-      where: { propertyId: data.propertyId },
-    })
+    // Delete existing amenities
+    await db.delete(propertyAmenity).where(eq(propertyAmenity.propertyId, data.propertyId))
 
-    await prisma.propertyAmenity.createMany({
-      data: data.amenityIds.map((amenityId) => ({
-        propertyId: data.propertyId,
-        amenityId,
-      })),
-    })
+    // Insert new amenities
+    if (data.amenityIds.length > 0) {
+      await db.insert(propertyAmenity).values(
+        data.amenityIds.map((amenityId) => ({
+          propertyId: data.propertyId,
+          amenityId,
+        }))
+      )
+    }
 
     return { success: true }
   })

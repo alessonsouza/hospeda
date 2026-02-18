@@ -2,6 +2,8 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
 import { auth } from "@/lib/auth"
 import { resolveTenant } from "@/lib/tenant"
+import { db, tenant, user } from "@/db"
+import { eq } from "drizzle-orm"
 import { AdminSidebar } from "@/components/admin/AdminSidebar"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 
@@ -13,24 +15,29 @@ const getAdminLayoutData = createServerFn({ method: "GET" }).handler(
       throw redirect({ to: "/login" })
     }
 
+    // Get user role from database
+    const currentUser = await db.query.user.findFirst({
+      where: eq(user.id, session.user.id),
+    })
+
+    const userRole = currentUser?.role || "guest"
+
     // Get tenant from request or user's tenantId
-    let tenant = await resolveTenant(request)
+    let tenantResult = await resolveTenant(request)
 
     // If no tenant from request, try to get from user's tenantId
-    if (!tenant && session.user.tenantId) {
-      const { prisma } = await import("@/lib/prisma")
-      tenant = await prisma.tenant.findUnique({
-        where: { id: session.user.tenantId },
-      })
+    if (!tenantResult && session.user.tenantId) {
+      tenantResult = await db.query.tenant.findFirst({
+        where: eq(tenant.id, session.user.tenantId),
+      }) ?? null
     }
 
     // For development/demo: if still no tenant, get first tenant or create placeholder
-    if (!tenant) {
-      const { prisma } = await import("@/lib/prisma")
-      tenant = await prisma.tenant.findFirst()
+    if (!tenantResult) {
+      tenantResult = await db.query.tenant.findFirst() ?? null
 
       // If still no tenant exists, show error instead of redirect loop
-      if (!tenant) {
+      if (!tenantResult) {
         return {
           tenant: {
             name: "Demo",
@@ -40,6 +47,7 @@ const getAdminLayoutData = createServerFn({ method: "GET" }).handler(
             name: session.user.name,
             email: session.user.email,
             image: session.user.image,
+            role: userRole,
           },
           noTenant: true,
         }
@@ -48,13 +56,14 @@ const getAdminLayoutData = createServerFn({ method: "GET" }).handler(
 
     return {
       tenant: {
-        name: tenant.name,
-        slug: tenant.slug,
+        name: tenantResult.name,
+        slug: tenantResult.slug,
       },
       user: {
         name: session.user.name,
         email: session.user.email,
         image: session.user.image,
+        role: userRole,
       },
       noTenant: false,
     }
@@ -72,8 +81,8 @@ function AdminLayout() {
   const { tenant, user } = Route.useLoaderData()
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <AdminSidebar tenantName={tenant.name} tenantSlug={tenant.slug} />
+    <div className="min-h-screen glass-page-bg">
+      <AdminSidebar tenantName={tenant.name} tenantSlug={tenant.slug} userRole={user.role} />
       <div className="lg:pl-64">
         <AdminHeader user={user} />
         <main className="p-4 lg:p-8">

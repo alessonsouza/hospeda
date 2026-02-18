@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { prisma } from "@/lib/prisma"
+import { db, property, propertyImage } from "@/db"
+import { eq, and } from "drizzle-orm"
 import { resolveTenantOrFallback } from "@/lib/tenant"
 import { deleteFile } from "@/lib/upload"
 
@@ -9,16 +10,19 @@ export const Route = createFileRoute("/api/properties/$propertyId/images/$imageI
       // Update image (set cover, update alt, etc.)
       PATCH: async ({ request, params }) => {
         try {
-          const tenant = await resolveTenantOrFallback(request)
+          const currentTenant = await resolveTenantOrFallback(request)
           const { propertyId, imageId } = params
           const body = await request.json()
 
           // Verify property belongs to tenant
-          const property = await prisma.property.findFirst({
-            where: { id: propertyId, tenantId: tenant.id },
+          const propertyResult = await db.query.property.findFirst({
+            where: and(
+              eq(property.id, propertyId),
+              eq(property.tenantId, currentTenant.id)
+            ),
           })
 
-          if (!property) {
+          if (!propertyResult) {
             return new Response(
               JSON.stringify({ error: "Property not found" }),
               { status: 404, headers: { "Content-Type": "application/json" } }
@@ -29,19 +33,20 @@ export const Route = createFileRoute("/api/properties/$propertyId/images/$imageI
 
           // If setting as cover, unset other covers first
           if (isCover) {
-            await prisma.propertyImage.updateMany({
-              where: { propertyId },
-              data: { isCover: false },
-            })
+            await db
+              .update(propertyImage)
+              .set({ isCover: false })
+              .where(eq(propertyImage.propertyId, propertyId))
           }
 
-          const image = await prisma.propertyImage.update({
-            where: { id: imageId },
-            data: {
+          const [image] = await db
+            .update(propertyImage)
+            .set({
               ...(isCover !== undefined && { isCover }),
               ...(alt !== undefined && { alt }),
-            },
-          })
+            })
+            .where(eq(propertyImage.id, imageId))
+            .returning()
 
           return new Response(
             JSON.stringify(image),
@@ -59,15 +64,18 @@ export const Route = createFileRoute("/api/properties/$propertyId/images/$imageI
       // Delete image
       DELETE: async ({ request, params }) => {
         try {
-          const tenant = await resolveTenantOrFallback(request)
+          const currentTenant = await resolveTenantOrFallback(request)
           const { propertyId, imageId } = params
 
           // Verify property belongs to tenant
-          const property = await prisma.property.findFirst({
-            where: { id: propertyId, tenantId: tenant.id },
+          const propertyResult = await db.query.property.findFirst({
+            where: and(
+              eq(property.id, propertyId),
+              eq(property.tenantId, currentTenant.id)
+            ),
           })
 
-          if (!property) {
+          if (!propertyResult) {
             return new Response(
               JSON.stringify({ error: "Property not found" }),
               { status: 404, headers: { "Content-Type": "application/json" } }
@@ -75,8 +83,8 @@ export const Route = createFileRoute("/api/properties/$propertyId/images/$imageI
           }
 
           // Get image to delete file
-          const image = await prisma.propertyImage.findUnique({
-            where: { id: imageId },
+          const image = await db.query.propertyImage.findFirst({
+            where: eq(propertyImage.id, imageId),
           })
 
           if (!image) {
@@ -87,9 +95,9 @@ export const Route = createFileRoute("/api/properties/$propertyId/images/$imageI
           }
 
           // Delete from database
-          await prisma.propertyImage.delete({
-            where: { id: imageId },
-          })
+          await db
+            .delete(propertyImage)
+            .where(eq(propertyImage.id, imageId))
 
           // Delete file from disk (if it's a local upload)
           if (image.url.startsWith("/uploads/")) {

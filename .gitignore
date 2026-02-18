@@ -39,4 +39,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 
-/src/generated/prisma
+# drizzle (output folder for generated migrations)
+/drizzle/

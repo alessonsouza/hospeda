@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { prisma } from "@/lib/prisma"
+import { db, property, propertyImage } from "@/db"
+import { eq, and, desc } from "drizzle-orm"
 import { resolveTenantOrFallback } from "@/lib/tenant"
+import { createId } from "@paralleldrive/cuid2"
 
 export const Route = createFileRoute("/api/properties/$propertyId/images")({
   server: {
@@ -8,16 +10,19 @@ export const Route = createFileRoute("/api/properties/$propertyId/images")({
       // Create new image
       POST: async ({ request, params }) => {
         try {
-          const tenant = await resolveTenantOrFallback(request)
+          const currentTenant = await resolveTenantOrFallback(request)
           const { propertyId } = params
           const body = await request.json()
 
           // Verify property belongs to tenant
-          const property = await prisma.property.findFirst({
-            where: { id: propertyId, tenantId: tenant.id },
+          const propertyResult = await db.query.property.findFirst({
+            where: and(
+              eq(property.id, propertyId),
+              eq(property.tenantId, currentTenant.id)
+            ),
           })
 
-          if (!property) {
+          if (!propertyResult) {
             return new Response(
               JSON.stringify({ error: "Property not found" }),
               { status: 404, headers: { "Content-Type": "application/json" } }
@@ -27,30 +32,32 @@ export const Route = createFileRoute("/api/properties/$propertyId/images")({
           const { url, alt, isCover } = body
 
           // Get current max order
-          const maxOrderImage = await prisma.propertyImage.findFirst({
-            where: { propertyId },
-            orderBy: { order: "desc" },
+          const maxOrderImage = await db.query.propertyImage.findFirst({
+            where: eq(propertyImage.propertyId, propertyId),
+            orderBy: desc(propertyImage.order),
           })
 
           const newOrder = (maxOrderImage?.order ?? -1) + 1
 
           // If this is marked as cover, unset other covers
           if (isCover) {
-            await prisma.propertyImage.updateMany({
-              where: { propertyId },
-              data: { isCover: false },
-            })
+            await db
+              .update(propertyImage)
+              .set({ isCover: false })
+              .where(eq(propertyImage.propertyId, propertyId))
           }
 
-          const image = await prisma.propertyImage.create({
-            data: {
+          const [image] = await db
+            .insert(propertyImage)
+            .values({
+              id: createId(),
               propertyId,
               url,
               alt,
               order: newOrder,
               isCover: isCover ?? false,
-            },
-          })
+            })
+            .returning()
 
           return new Response(
             JSON.stringify(image),
@@ -68,16 +75,19 @@ export const Route = createFileRoute("/api/properties/$propertyId/images")({
       // Reorder images
       PATCH: async ({ request, params }) => {
         try {
-          const tenant = await resolveTenantOrFallback(request)
+          const currentTenant = await resolveTenantOrFallback(request)
           const { propertyId } = params
           const body = await request.json()
 
           // Verify property belongs to tenant
-          const property = await prisma.property.findFirst({
-            where: { id: propertyId, tenantId: tenant.id },
+          const propertyResult = await db.query.property.findFirst({
+            where: and(
+              eq(property.id, propertyId),
+              eq(property.tenantId, currentTenant.id)
+            ),
           })
 
-          if (!property) {
+          if (!propertyResult) {
             return new Response(
               JSON.stringify({ error: "Property not found" }),
               { status: 404, headers: { "Content-Type": "application/json" } }
@@ -89,10 +99,10 @@ export const Route = createFileRoute("/api/properties/$propertyId/images")({
           // Update order for each image
           await Promise.all(
             imageIds.map((id, index) =>
-              prisma.propertyImage.update({
-                where: { id },
-                data: { order: index },
-              })
+              db
+                .update(propertyImage)
+                .set({ order: index })
+                .where(eq(propertyImage.id, id))
             )
           )
 

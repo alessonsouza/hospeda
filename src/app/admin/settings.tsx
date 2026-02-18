@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
-import { prisma } from "@/lib/prisma"
+import { db, tenant } from "@/db"
+import { eq } from "drizzle-orm"
 import { resolveTenantOrFallback } from "@/lib/tenant"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SettingsGeneralForm } from "@/components/admin/SettingsGeneralForm"
@@ -9,10 +10,10 @@ import { SettingsPaymentForm } from "@/components/admin/SettingsPaymentForm"
 
 const getSettingsData = createServerFn({ method: "GET" }).handler(
   async ({ request }) => {
-    const tenant = await resolveTenantOrFallback(request)
+    const tenantFromRequest = await resolveTenantOrFallback(request)
 
-    const fullTenant = await prisma.tenant.findUnique({
-      where: { id: tenant.id },
+    const fullTenant = await db.query.tenant.findFirst({
+      where: eq(tenant.id, tenantFromRequest.id),
     })
 
     if (!fullTenant) {
@@ -36,15 +37,15 @@ function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Configuracoes</h1>
-        <p className="text-gray-500 mt-1">Gerencie as configuracoes do seu negocio</p>
+        <h1 className="text-3xl font-bold text-white">Configuracoes</h1>
+        <p className="text-white/60 mt-1">Gerencie as configuracoes do seu negocio</p>
       </div>
 
       <Tabs defaultValue="general" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="general">Geral</TabsTrigger>
-          <TabsTrigger value="contact">Contato</TabsTrigger>
-          <TabsTrigger value="payment">Pagamento</TabsTrigger>
+        <TabsList className="bg-white/10 border-white/15">
+          <TabsTrigger value="general" className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70">Geral</TabsTrigger>
+          <TabsTrigger value="contact" className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70">Contato</TabsTrigger>
+          <TabsTrigger value="payment" className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70">Pagamento</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general">

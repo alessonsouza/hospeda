@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { prisma } from "@/lib/prisma"
+import { db, tenant } from "@/db"
+import { eq } from "drizzle-orm"
 import { resolveTenantOrFallback } from "@/lib/tenant"
 
 export const Route = createFileRoute("/api/settings")({
@@ -7,19 +8,21 @@ export const Route = createFileRoute("/api/settings")({
     handlers: {
       PATCH: async ({ request }) => {
         try {
-          const tenant = await resolveTenantOrFallback(request)
+          const currentTenant = await resolveTenantOrFallback(request)
           const body = await request.json()
 
           const { name, logo, primaryColor } = body
 
-          const updatedTenant = await prisma.tenant.update({
-            where: { id: tenant.id },
-            data: {
+          const [updatedTenant] = await db
+            .update(tenant)
+            .set({
               ...(name !== undefined && { name }),
               ...(logo !== undefined && { logo }),
               ...(primaryColor !== undefined && { primaryColor }),
-            },
-          })
+              updatedAt: new Date().toISOString(),
+            })
+            .where(eq(tenant.id, currentTenant.id))
+            .returning()
 
           return new Response(
             JSON.stringify(updatedTenant),

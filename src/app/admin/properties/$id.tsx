@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
-import { prisma } from "@/lib/prisma"
+import { db, property, amenity, propertyImage, seasonPrice, blockedDate, extraService } from "@/db"
+import { eq, and, asc } from "drizzle-orm"
 import { resolveTenantOrFallback } from "@/lib/tenant"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
@@ -11,46 +12,68 @@ import { PropertyAmenitiesForm } from "@/components/admin/PropertyAmenitiesForm"
 import { PropertyImagesForm } from "@/components/admin/PropertyImagesForm"
 import { BlockedDatesManager } from "@/components/admin/BlockedDatesManager"
 import { SeasonalPricesManager } from "@/components/admin/SeasonalPricesManager"
+import { PropertyExtraServicesForm } from "@/components/admin/PropertyExtraServicesForm"
 
 const getPropertyData = createServerFn({ method: "GET" })
   .inputValidator((data: { propertyId: string }) => data)
   .handler(async ({ data, request }) => {
     const tenant = await resolveTenantOrFallback(request)
 
-    const property = await prisma.property.findFirst({
-      where: {
-        id: data.propertyId,
-        tenantId: tenant.id,
-      },
-      include: {
-        images: {
-          orderBy: { order: "asc" },
+    const propertyResult = await db.query.property.findFirst({
+      where: and(
+        eq(property.id, data.propertyId),
+        eq(property.tenantId, tenant.id)
+      ),
+      with: {
+        propertyImages: {
+          orderBy: asc(propertyImage.order),
         },
-        amenities: {
-          include: {
+        propertyAmenities: {
+          with: {
             amenity: true,
           },
         },
+        propertyExtraServices: {
+          with: {
+            extraService: true,
+          },
+        },
         seasonPrices: {
-          orderBy: { startDate: "asc" },
+          orderBy: asc(seasonPrice.startDate),
         },
         blockedDates: {
-          orderBy: { startDate: "asc" },
+          orderBy: asc(blockedDate.startDate),
         },
       },
     })
 
-    if (!property) {
+    if (!propertyResult) {
       throw new Error("Property not found")
     }
 
-    const amenities = await prisma.amenity.findMany({
-      orderBy: { category: "asc" },
+    const amenities = await db.query.amenity.findMany({
+      where: eq(amenity.tenantId, tenant.id),
+      orderBy: asc(amenity.category),
+    })
+
+    // Get all extra services for this tenant
+    const extraServices = await db.query.extraService.findMany({
+      where: and(
+        eq(extraService.tenantId, tenant.id),
+        eq(extraService.isActive, true)
+      ),
+      orderBy: asc(extraService.order),
     })
 
     return {
-      property,
+      property: {
+        ...propertyResult,
+        images: propertyResult.propertyImages,
+        amenities: propertyResult.propertyAmenities,
+        extraServices: propertyResult.propertyExtraServices,
+      },
       amenities,
+      extraServices,
       tenantSlug: tenant.slug,
     }
   })
@@ -61,7 +84,7 @@ export const Route = createFileRoute("/admin/properties/$id")({
 })
 
 function EditPropertyPage() {
-  const { property, amenities, tenantSlug } = Route.useLoaderData()
+  const { property, amenities, extraServices, tenantSlug } = Route.useLoaderData()
 
   return (
     <div className="space-y-6">
@@ -82,6 +105,7 @@ function EditPropertyPage() {
           <TabsTrigger value="info">Informacoes</TabsTrigger>
           <TabsTrigger value="images">Imagens</TabsTrigger>
           <TabsTrigger value="amenities">Comodidades</TabsTrigger>
+          <TabsTrigger value="services">Servicos</TabsTrigger>
           <TabsTrigger value="pricing">Precos</TabsTrigger>
           <TabsTrigger value="calendar">Calendario</TabsTrigger>
         </TabsList>
@@ -104,7 +128,14 @@ function EditPropertyPage() {
             propertyId={property.id}
             amenities={amenities}
             selectedAmenityIds={property.amenities.map((a) => a.amenityId)}
-            tenantSlug={tenantSlug}
+          />
+        </TabsContent>
+
+        <TabsContent value="services">
+          <PropertyExtraServicesForm
+            propertyId={property.id}
+            extraServices={extraServices}
+            selectedServiceIds={property.extraServices.map((s) => s.extraServiceId)}
           />
         </TabsContent>
 

@@ -1,15 +1,16 @@
 import { createServerFn } from "@tanstack/react-start"
-import { prisma } from "@/lib/prisma"
+import { db, tenant } from "@/db"
+import { eq } from "drizzle-orm"
 import { z } from "zod"
 
 export const getTenantSettings = createServerFn({ method: "GET" })
   .inputValidator((data: { tenantId: string }) => data)
   .handler(async ({ data }) => {
-    const tenant = await prisma.tenant.findUnique({
-      where: { id: data.tenantId },
+    const result = await db.query.tenant.findFirst({
+      where: eq(tenant.id, data.tenantId),
     })
 
-    return tenant
+    return result ?? null
   })
 
 const updateSettingsSchema = z.object({
@@ -29,10 +30,14 @@ export const updateTenantSettings = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { tenantId, ...updateData } = data
 
-    const tenant = await prisma.tenant.update({
-      where: { id: tenantId },
-      data: updateData,
-    })
+    const [updatedTenant] = await db
+      .update(tenant)
+      .set({
+        ...updateData,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(tenant.id, tenantId))
+      .returning()
 
-    return { tenant }
+    return { tenant: updatedTenant }
   })

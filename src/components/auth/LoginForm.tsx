@@ -16,7 +16,11 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>
 
-export function LoginForm() {
+interface LoginFormProps {
+  primaryColor?: string
+}
+
+export function LoginForm({ primaryColor }: LoginFormProps) {
   const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
@@ -70,38 +74,45 @@ export function LoginForm() {
     <div className="space-y-6">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {error && (
-          <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+          <div className="rounded-lg bg-red-500/20 border border-red-500/30 p-3 text-sm text-red-400">
             {error}
           </div>
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email" className="text-white/80">Email</Label>
           <Input
             id="email"
             type="email"
             placeholder="seu@email.com"
+            className="bg-white/10 border-white/20 text-white placeholder:text-white/40"
             {...register("email")}
           />
           {errors.email && (
-            <p className="text-sm text-red-500">{errors.email.message}</p>
+            <p className="text-sm text-red-400">{errors.email.message}</p>
           )}
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">Senha</Label>
+          <Label htmlFor="password" className="text-white/80">Senha</Label>
           <Input
             id="password"
             type="password"
             placeholder="******"
+            className="bg-white/10 border-white/20 text-white placeholder:text-white/40"
             {...register("password")}
           />
           {errors.password && (
-            <p className="text-sm text-red-500">{errors.password.message}</p>
+            <p className="text-sm text-red-400">{errors.password.message}</p>
           )}
         </div>
 
-        <Button type="submit" className="w-full" disabled={isLoading}>
+        <Button
+          type="submit"
+          className="w-full text-white"
+          style={{ backgroundColor: primaryColor || "#059669" }}
+          disabled={isLoading}
+        >
           {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Entrar
         </Button>
@@ -109,16 +120,16 @@ export function LoginForm() {
 
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t" />
+          <span className="w-full border-t border-white/20" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-white px-2 text-gray-500">Ou continue com</span>
+          <span className="bg-transparent px-2 text-white/50">Ou continue com</span>
         </div>
       </div>
 
       <Button
         type="button"
-        variant="outline"
+        variant="glass"
         className="w-full"
         onClick={handleGoogleSignIn}
         disabled={isGoogleLoading}

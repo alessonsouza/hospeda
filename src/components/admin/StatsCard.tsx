@@ -23,20 +23,20 @@ export function StatsCard({
   className,
 }: StatsCardProps) {
   return (
-    <Card className={cn("", className)}>
+    <Card className={cn("bg-white/10 backdrop-blur-lg border-white/15", className)}>
       <CardContent className="p-6">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-gray-500">{title}</p>
-            <p className="mt-1 text-3xl font-semibold text-gray-900">{value}</p>
+            <p className="text-sm font-medium text-white/60">{title}</p>
+            <p className="mt-1 text-3xl font-semibold text-white">{value}</p>
             {description && (
-              <p className="mt-1 text-sm text-gray-500">{description}</p>
+              <p className="mt-1 text-sm text-white/50">{description}</p>
             )}
             {trend && (
               <p
                 className={cn(
                   "mt-1 text-sm font-medium",
-                  trend.isPositive ? "text-green-600" : "text-red-600"
+                  trend.isPositive ? "text-green-400" : "text-red-400"
                 )}
               >
                 {trend.isPositive ? "+" : "-"}
@@ -44,8 +44,8 @@ export function StatsCard({
               </p>
             )}
           </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-emerald-100">
-            <Icon className="h-6 w-6 text-emerald-600" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-emerald-500/20 backdrop-blur-sm">
+            <Icon className="h-6 w-6 text-emerald-400" />
           </div>
         </div>
       </CardContent>

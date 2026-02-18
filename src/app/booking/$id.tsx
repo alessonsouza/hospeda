@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
-import { prisma } from "@/lib/prisma"
+import { db, booking, propertyImage } from "@/db"
+import { eq, asc } from "drizzle-orm"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { CheckCircle, MapPin, Calendar, Users, Phone, Mail, Copy, Home } from "lucide-react"
+import { CheckCircle, MapPin, Calendar, Users, Phone, Mail, Home } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { CopyButton } from "@/components/booking/CopyButton"
@@ -11,26 +12,37 @@ import { CopyButton } from "@/components/booking/CopyButton"
 const getBookingConfirmation = createServerFn({ method: "GET" })
   .inputValidator((data: { bookingId: string }) => data)
   .handler(async ({ data }) => {
-    const booking = await prisma.booking.findUnique({
-      where: { id: data.bookingId },
-      include: {
+    const bookingResult = await db.query.booking.findFirst({
+      where: eq(booking.id, data.bookingId),
+      with: {
         property: {
-          include: {
+          with: {
             tenant: true,
-            images: {
-              take: 1,
-              where: { isCover: true },
+            propertyImages: {
+              orderBy: asc(propertyImage.order),
             },
           },
         },
       },
     })
 
-    if (!booking) {
+    if (!bookingResult) {
       throw new Error("Booking not found")
     }
 
-    return { booking }
+    // Get cover image
+    const coverImage = bookingResult.property.propertyImages.find(img => img.isCover) || bookingResult.property.propertyImages[0]
+
+    return {
+      booking: {
+        ...bookingResult,
+        totalPrice: bookingResult.total,
+        property: {
+          ...bookingResult.property,
+          images: coverImage ? [coverImage] : [],
+        },
+      },
+    }
   })
 
 export const Route = createFileRoute("/booking/$id")({

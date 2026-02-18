@@ -1,32 +1,37 @@
-import { prisma } from "@/lib/prisma";
-import { addDays, differenceInDays, startOfDay, eachDayOfInterval } from "date-fns";
-import type { Property, SeasonPrice } from "@prisma/client";
+import { db, property, seasonPrice } from "@/db"
+import { eq, and, lte, gte, isNotNull } from "drizzle-orm"
+import { addDays, differenceInDays, startOfDay, eachDayOfInterval } from "date-fns"
+
+export type Property = typeof property.$inferSelect
+export type SeasonPrice = typeof seasonPrice.$inferSelect
 
 export interface PriceBreakdown {
-  nights: number;
-  dailyPrices: { date: Date; price: number; isSeasonPrice: boolean; seasonName?: string }[];
-  averageNightlyRate: number;
-  subtotal: number;
-  cleaningFee: number;
-  extraGuestFee: number;
-  extraGuests: number;
-  discount: number;
-  total: number;
+  nights: number
+  dailyPrices: { date: Date; price: number; isSeasonPrice: boolean; seasonName?: string }[]
+  averageNightlyRate: number
+  subtotal: number
+  cleaningFee: number
+  extraGuestFee: number
+  extraGuests: number
+  discount: number
+  total: number
 }
 
 export async function getSeasonPrice(
   propertyId: string,
   date: Date
 ): Promise<SeasonPrice | null> {
-  const normalizedDate = startOfDay(date);
+  const normalizedDate = startOfDay(date).toISOString()
 
-  return prisma.seasonPrice.findFirst({
-    where: {
-      propertyId,
-      startDate: { lte: normalizedDate },
-      endDate: { gte: normalizedDate },
-    },
-  });
+  const result = await db.query.seasonPrice.findFirst({
+    where: and(
+      eq(seasonPrice.propertyId, propertyId),
+      lte(seasonPrice.startDate, normalizedDate),
+      gte(seasonPrice.endDate, normalizedDate)
+    ),
+  })
+
+  return result ?? null
 }
 
 export async function calculatePrice(
@@ -35,86 +40,82 @@ export async function calculatePrice(
   checkOut: Date,
   guests: number
 ): Promise<PriceBreakdown | null> {
-  const property = await prisma.property.findUnique({
-    where: { id: propertyId },
-  });
+  const propertyResult = await db.query.property.findFirst({
+    where: eq(property.id, propertyId),
+  })
 
-  if (!property) {
-    return null;
+  if (!propertyResult) {
+    return null
   }
 
-  const nights = differenceInDays(checkOut, checkIn);
+  const nights = differenceInDays(checkOut, checkIn)
 
   if (nights <= 0) {
-    return null;
+    return null
   }
 
-  // Buscar preços sazonais para o período
-  const seasonPrices = await prisma.seasonPrice.findMany({
-    where: {
-      propertyId,
-      OR: [
-        {
-          startDate: { lte: checkOut },
-          endDate: { gte: checkIn },
-        },
-      ],
-    },
-  });
+  // Buscar precos sazonais para o periodo
+  const seasonPrices = await db.query.seasonPrice.findMany({
+    where: and(
+      eq(seasonPrice.propertyId, propertyId),
+      lte(seasonPrice.startDate, checkOut.toISOString()),
+      gte(seasonPrice.endDate, checkIn.toISOString())
+    ),
+  })
 
-  // Calcular preço para cada noite
+  // Calcular preco para cada noite
   const dates = eachDayOfInterval({
     start: startOfDay(checkIn),
-    end: startOfDay(addDays(checkOut, -1)), // Não incluir o dia do checkout
-  });
+    end: startOfDay(addDays(checkOut, -1)), // Nao incluir o dia do checkout
+  })
 
   const dailyPrices = dates.map((date) => {
-    const normalizedDate = startOfDay(date);
+    const normalizedDate = startOfDay(date)
 
-    // Verificar se há preço sazonal
-    const seasonPrice = seasonPrices.find(
+    // Verificar se ha preco sazonal
+    const seasonPriceItem = seasonPrices.find(
       (sp) =>
-        normalizedDate >= startOfDay(sp.startDate) &&
-        normalizedDate <= startOfDay(sp.endDate)
-    );
+        normalizedDate >= startOfDay(new Date(sp.startDate)) &&
+        normalizedDate <= startOfDay(new Date(sp.endDate))
+    )
 
-    if (seasonPrice) {
+    if (seasonPriceItem) {
       return {
         date: normalizedDate,
-        price: seasonPrice.price,
+        price: seasonPriceItem.price,
         isSeasonPrice: true,
-        seasonName: seasonPrice.name,
-      };
+        seasonName: seasonPriceItem.name,
+      }
     }
 
     return {
       date: normalizedDate,
-      price: property.basePrice,
+      price: propertyResult.basePrice,
       isSeasonPrice: false,
-    };
-  });
+    }
+  })
 
-  const subtotal = dailyPrices.reduce((sum, day) => sum + day.price, 0);
-  const averageNightlyRate = Math.round(subtotal / nights);
+  const subtotal = dailyPrices.reduce((sum, day) => sum + day.price, 0)
+  const averageNightlyRate = Math.round(subtotal / nights)
 
-  // Calcular taxa de hóspedes extras
-  const extraGuests = Math.max(0, guests - property.minGuestsForFee);
-  const extraGuestFee = extraGuests * property.extraGuestFee * nights;
+  // Calcular taxa de hospedes extras
+  const extraGuests = Math.max(0, guests - propertyResult.minGuestsForFee)
+  const extraGuestFee = extraGuests * propertyResult.extraGuestFee * nights
 
   // Total
-  const total = subtotal + property.cleaningFee + extraGuestFee;
+  const total = subtotal + propertyResult.cleaningFee + extraGuestFee
 
   return {
     nights,
     dailyPrices,
     averageNightlyRate,
     subtotal,
-    cleaningFee: property.cleaningFee,
+    cleaningFee: propertyResult.cleaningFee,
     extraGuestFee,
     extraGuests,
     discount: 0,
     total,
-  };
+  }
 }
 
 export async function validateBookingRules(
@@ -123,65 +124,65 @@ export async function validateBookingRules(
   checkOut: Date,
   guests: number
 ): Promise<{ valid: boolean; errors: string[] }> {
-  const property = await prisma.property.findUnique({
-    where: { id: propertyId },
-  });
+  const propertyResult = await db.query.property.findFirst({
+    where: eq(property.id, propertyId),
+  })
 
-  if (!property) {
-    return { valid: false, errors: ["Propriedade não encontrada"] };
+  if (!propertyResult) {
+    return { valid: false, errors: ["Propriedade nao encontrada"] }
   }
 
-  const errors: string[] = [];
-  const nights = differenceInDays(checkOut, checkIn);
-  const today = startOfDay(new Date());
-  const minBookingDate = addDays(today, property.advanceNotice);
+  const errors: string[] = []
+  const nights = differenceInDays(checkOut, checkIn)
+  const today = startOfDay(new Date())
+  const minBookingDate = addDays(today, propertyResult.advanceNotice)
 
-  // Verificar antecedência mínima
+  // Verificar antecedencia minima
   if (startOfDay(checkIn) < minBookingDate) {
     errors.push(
-      `Reservas devem ser feitas com pelo menos ${property.advanceNotice} dias de antecedência`
-    );
+      `Reservas devem ser feitas com pelo menos ${propertyResult.advanceNotice} dias de antecedencia`
+    )
   }
 
-  // Verificar mínimo de noites
-  if (nights < property.minNights) {
-    errors.push(`Mínimo de ${property.minNights} noites para reserva`);
+  // Verificar minimo de noites
+  if (nights < propertyResult.minNights) {
+    errors.push(`Minimo de ${propertyResult.minNights} noites para reserva`)
   }
 
-  // Verificar máximo de noites
-  if (nights > property.maxNights) {
-    errors.push(`Máximo de ${property.maxNights} noites por reserva`);
+  // Verificar maximo de noites
+  if (nights > propertyResult.maxNights) {
+    errors.push(`Maximo de ${propertyResult.maxNights} noites por reserva`)
   }
 
-  // Verificar número de hóspedes
-  if (guests > property.maxGuests) {
-    errors.push(`Máximo de ${property.maxGuests} hóspedes`);
+  // Verificar numero de hospedes
+  if (guests > propertyResult.maxGuests) {
+    errors.push(`Maximo de ${propertyResult.maxGuests} hospedes`)
   }
 
   if (guests < 1) {
-    errors.push("Mínimo de 1 hóspede");
+    errors.push("Minimo de 1 hospede")
   }
 
-  // Verificar preços sazonais com mínimo de noites específico
-  const seasonPrices = await prisma.seasonPrice.findMany({
-    where: {
-      propertyId,
-      startDate: { lte: checkOut },
-      endDate: { gte: checkIn },
-      minNights: { not: null },
-    },
-  });
+  // Verificar precos sazonais com minimo de noites especifico
+  const seasonPricesWithMinNights = await db.query.seasonPrice.findMany({
+    where: and(
+      eq(seasonPrice.propertyId, propertyId),
+      lte(seasonPrice.startDate, checkOut.toISOString()),
+      gte(seasonPrice.endDate, checkIn.toISOString()),
+      isNotNull(seasonPrice.minNights)
+    ),
+  })
 
-  for (const season of seasonPrices) {
+  for (const season of seasonPricesWithMinNights) {
     if (season.minNights && nights < season.minNights) {
       errors.push(
-        `Durante ${season.name}, o mínimo de noites é ${season.minNights}`
-      );
+        `Durante ${season.name}, o minimo de noites e ${season.minNights}`
+      )
     }
   }
 
   return {
     valid: errors.length === 0,
     errors,
-  };
+  }
 }
