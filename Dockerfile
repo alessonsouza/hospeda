@@ -37,4 +37,4 @@ ENV PORT=3000
 EXPOSE 3000
 
 # Sync database schema then start server
-CMD ["sh", "-c", "npx drizzle-kit push --force && node dist/server/server.js"]
+CMD ["sh", "-c", "if [ -z \"$DATABASE_URL\" ]; then echo 'ERROR: DATABASE_URL is not set' && exit 1; fi && npx drizzle-kit push --force && node dist/server/server.js"]
