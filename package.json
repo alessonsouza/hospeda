@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "start": "node dist/server/server.js",
+    "start": "srvx --prod -s dist/client dist/server/server.js",
     "lint": "eslint",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
@@ -51,6 +51,7 @@
     "react-hook-form": "^7.69.0",
     "resend": "^6.6.0",
     "sonner": "^2.0.7",
+    "srvx": "^0.11.8",
     "tailwind-merge": "^3.4.0",
     "zod": "^4.2.1"
   },
