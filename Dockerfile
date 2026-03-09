@@ -38,5 +38,8 @@ ENV PORT=3000
 
 EXPOSE 3000
 
+# Create public dir symlink so srvx serves static assets
+RUN ln -s /app/dist/client public
+
 # Sync database schema then start server
-CMD ["sh", "-c", "if [ -z \"$DATABASE_URL\" ]; then echo 'ERROR: DATABASE_URL is not set' && exit 1; fi && npx drizzle-kit push --force && npx srvx --prod -s dist/client dist/server/server.js"]
+CMD ["sh", "-c", "if [ -z \"$DATABASE_URL\" ]; then echo 'ERROR: DATABASE_URL is not set' && exit 1; fi && npx drizzle-kit push --force && npx srvx --prod dist/server/server.js"]
