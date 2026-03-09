@@ -28,8 +28,8 @@ COPY --from=builder /app/dist/client ./public
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./
 
-# Files needed for drizzle-kit push (DB schema sync)
-COPY --from=builder /app/src/db ./src/db
+# Files needed for drizzle-kit push and production seed
+COPY --from=builder /app/src ./src
 COPY --from=builder /app/drizzle.config.ts ./
 COPY --from=builder /app/tsconfig.json ./
 
@@ -39,6 +39,8 @@ ENV PORT=3000
 
 EXPOSE 3000
 
-# Verify public dir exists then sync database and start server
+# Verify public dir exists
 RUN ls -la /app/public/ | head -5
-CMD ["sh", "-c", "if [ -z \"$DATABASE_URL\" ]; then echo 'ERROR: DATABASE_URL is not set' && exit 1; fi && npx drizzle-kit push --force && npx srvx --prod -s /app/public dist/server/server.js"]
+
+# Sync database schema, run production seed, then start server
+CMD ["sh", "-c", "if [ -z \"$DATABASE_URL\" ]; then echo 'ERROR: DATABASE_URL is not set' && exit 1; fi && npx drizzle-kit push --force && npx tsx src/db/seed-prod.ts && npx srvx --prod -s /app/public dist/server/server.js"]
