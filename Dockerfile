@@ -6,8 +6,10 @@ WORKDIR /app
 # Copy package files
 COPY package.json package-lock.json ./
 
-# Install dependencies
+# Install ALL dependencies (including devDependencies needed for build)
+ENV NODE_ENV=development
 RUN npm ci
+ENV NODE_ENV=production
 
 # Copy source files
 COPY . .
