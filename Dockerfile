@@ -24,6 +24,7 @@ WORKDIR /app
 
 # Copy built output and dependencies
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/dist/client ./public
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./
 
@@ -37,9 +38,6 @@ ENV NODE_ENV=production
 ENV PORT=3000
 
 EXPOSE 3000
-
-# Create public dir symlink so srvx serves static assets
-RUN ln -s /app/dist/client public
 
 # Sync database schema then start server
 CMD ["sh", "-c", "if [ -z \"$DATABASE_URL\" ]; then echo 'ERROR: DATABASE_URL is not set' && exit 1; fi && npx drizzle-kit push --force && npx srvx --prod dist/server/server.js"]
